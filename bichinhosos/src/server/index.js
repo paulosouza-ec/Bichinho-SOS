@@ -178,14 +178,17 @@ app.post('/auth/reset-password', async (req, res) => {
 // Rota para buscar denúncias
 app.get('/api/reports', async (req, res) => {
   try {
-    const { userId, filter, status, searchTerm } = req.query;
+     const { userId, filter, status, searchTerm } = req.query;
     let query = `
       SELECT r.*, 
              u.name as user_name,
+             u.profile_pic as user_avatar, -- <<-- LINHA ADICIONADA
+             agency.name as agency_name,
              (SELECT COUNT(*) FROM likes WHERE report_id = r.id) as likes_count,
              (SELECT COUNT(*) FROM comments WHERE report_id = r.id) as comments_count
       FROM reports r 
       LEFT JOIN users u ON r.user_id = u.id
+      LEFT JOIN users agency ON r.assigned_agency_id = agency.id
     `;
     const params = [];
     const whereClauses = [];
@@ -326,6 +329,74 @@ app.post('/api/reports', async (req, res) => {
   }
 });
 
+
+app.put('/api/reports/:id/status', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, agencyId } = req.body; // agencyId é o user.id da agência
+
+    // Verifica se quem está fazendo a requisição é uma agência
+    const agencyCheck = await pool.query('SELECT user_type FROM users WHERE id = $1', [agencyId]);
+    if (agencyCheck.rows.length === 0 || agencyCheck.rows[0].user_type !== 'agency') {
+      return res.status(403).json({ message: 'Ação permitida apenas para agências.' });
+    }
+
+    const report = await pool.query('SELECT * FROM reports WHERE id = $1', [id]);
+    if (report.rows.length === 0) {
+      return res.status(404).json({ message: 'Denúncia não encontrada.' });
+    }
+
+    let updatedReport;
+    const currentStatus = report.rows[0].status;
+    const currentAgency = report.rows[0].assigned_agency_id;
+
+    switch (status) {
+      case 'in_progress': // Assumir o caso
+        if (currentStatus !== 'pending') {
+          return res.status(400).json({ message: 'Este caso não está pendente para ser assumido.' });
+        }
+        updatedReport = await pool.query(
+          'UPDATE reports SET status = $1, assigned_agency_id = $2 WHERE id = $3 RETURNING *',
+          ['in_progress', agencyId, id]
+        );
+        break;
+
+      case 'pending': // Desistir do caso
+        if (currentStatus !== 'in_progress' || currentAgency !== agencyId) {
+          return res.status(403).json({ message: 'Você não pode desistir de um caso que não é seu.' });
+        }
+        updatedReport = await pool.query(
+          'UPDATE reports SET status = $1, assigned_agency_id = NULL WHERE id = $2 RETURNING *',
+          ['pending', id]
+        );
+        break;
+
+      case 'resolved':
+      case 'invalid':
+        if (currentStatus !== 'in_progress' || currentAgency !== agencyId) {
+          return res.status(403).json({ message: 'Você não pode resolver um caso que não é seu.' });
+        }
+        updatedReport = await pool.query(
+          'UPDATE reports SET status = $1 WHERE id = $2 RETURNING *',
+          [status, id]
+        );
+        break;
+
+      default:
+        return res.status(400).json({ message: 'Status inválido fornecido.' });
+    }
+
+    res.json({ report: updatedReport.rows[0] });
+
+  } catch (error) {
+    console.error('Erro ao atualizar status:', error);
+    res.status(500).json({ message: 'Erro interno ao atualizar o status da denúncia' });
+  }
+});
+
+
+
+
 // Rota para editar uma denúncia
 app.put('/api/reports/:id', async (req, res) => {
   try {
@@ -359,16 +430,23 @@ app.put('/api/reports/:id', async (req, res) => {
 app.get('/api/reports/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const report = await pool.query(
-      'SELECT * FROM reports WHERE id = $1',
+    const reportResult = await pool.query(
+      `SELECT r.*, 
+              u.name as user_name,
+              u.profile_pic as user_avatar,
+              agency.name as agency_name
+       FROM reports r
+       LEFT JOIN users u ON r.user_id = u.id
+       LEFT JOIN users agency ON r.assigned_agency_id = agency.id
+       WHERE r.id = $1`,
       [id]
     );
     
-    if (report.rows.length === 0) {
+    if (reportResult.rows.length === 0) {
       return res.status(404).json({ message: 'Denúncia não encontrada' });
     }
     
-    res.json({ report: report.rows[0] });
+    res.json({ report: reportResult.rows[0] });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Erro ao buscar denúncia' });

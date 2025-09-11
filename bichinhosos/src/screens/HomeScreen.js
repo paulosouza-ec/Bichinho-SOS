@@ -122,6 +122,13 @@ const HomeScreen = ({ navigation, route }) => {
               <Text style={styles.statusBadgeText}>{statusMap[item.status]?.text}</Text>
             </View>
           </View>
+          {item.status === 'in_progress' && item.agency_name && (
+            <View style={styles.agencyInfo}>
+              <MaterialIcons name="security" size={14} color="#34495e" />
+              <Text style={styles.agencyNameText}>Caso sendo tratado por: {item.agency_name}</Text>
+            </View>
+          )}
+
           <Text style={styles.reportDescription} numberOfLines={2}>{item.description}</Text>
           <View style={styles.reportFooter}>
             <Text style={styles.reportAuthor}>{item.is_anonymous ? 'Anônimo' : item.user_name || 'Usuário'}</Text>
@@ -374,6 +381,23 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     marginTop: 4,
   },
+
+  agencyInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ecf0f1',
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    marginBottom: 8,
+  },
+  agencyNameText: {
+    marginLeft: 6,
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#34495e',
+  },
+
   reportAuthor: { fontSize: 12, color: '#7f8c8d', fontStyle: 'italic' },
   reportStats: { flexDirection: 'row', alignItems: 'center' },
   statText: { fontSize: 12, color: '#7f8c8d', marginLeft: 4 },

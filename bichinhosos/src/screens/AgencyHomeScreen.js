@@ -409,6 +409,23 @@ const styles = StyleSheet.create({
         color: '#888',
         marginLeft: 10,
     },
+
+    agencyInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ecf0f1',
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    marginBottom: 8,
+  },
+  agencyNameText: {
+    marginLeft: 6,
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#34495e',
+  },
+
     emptyContainer: { alignItems: 'center', marginTop: 50, padding: 20 },
     emptyText: { color: '#666', fontSize: 16, textAlign: 'center' },
 });

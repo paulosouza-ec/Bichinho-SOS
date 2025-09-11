@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -20,13 +20,14 @@ import 'moment/locale/pt-br';
 import { Video } from 'expo-av';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+
 moment.locale('pt-br');
 
 const statusMap = {
   pending: { text: 'Pendente', color: '#f39c12' },
-  seen: { text: 'Visualizado', color: '#3498db' },
   in_progress: { text: 'Em Andamento', color: '#9b59b6' },
   resolved: { text: 'Resolvido', color: '#2ecc71' },
+  invalid: { text: 'Inválido', color: '#e74c3c' }
 };
 
 // Componente base para evitar repetição de código
@@ -106,6 +107,88 @@ const ReportDetailScreen = ({ route, navigation }) => {
   const [expandedComments, setExpandedComments] = useState([]);
   const [canEditReport, setCanEditReport] = useState(false);
   const [editTimeExpired, setEditTimeExpired] = useState(false);
+  const [isAgency, setIsAgency] = useState(user?.user_type === 'agency');
+  const [actionLoading, setActionLoading] = useState(false); 
+
+
+const refreshReport = useCallback(async () => {
+      try {
+          const fullReportData = await reportService.getReportById(report.id); 
+          setReport(fullReportData);
+      } catch (error) {
+          console.error("Erro ao recarregar a denúncia:", error);
+      }
+  }, [report.id]);
+
+
+  const handleStatusUpdate = async (newStatus) => {
+    setActionLoading(true);
+    try {
+      const updatedReport = await reportService.updateReportStatus(report.id, newStatus, user.id);
+      setReport(updatedReport); // Atualiza o estado local com a resposta da API
+      Alert.alert('Sucesso', 'O status da denúncia foi atualizado.');
+    } catch (error) {
+      Alert.alert('Erro', error.message);
+    } finally {
+      setActionLoading(false);
+    }
+};
+
+  const renderAgencyActions = () => {
+    if (!isAgency) return null;
+
+    const isAssignedToMe = report.assigned_agency_id === user.id;
+
+    // Se o status for PENDENTE, mostra o botão para assumir
+    if (report.status === 'pending') {
+        return (
+            <View style={styles.agencyActionsContainer}>
+                <Text style={styles.agencyActionsTitle}>Painel da Agência</Text>
+                <TouchableOpacity 
+                    style={[styles.actionButton, styles.claimButton]} 
+                    onPress={() => handleStatusUpdate('in_progress')}
+                    disabled={actionLoading}>
+                    <MaterialIcons name="assignment-ind" size={20} color="#fff" />
+                    {actionLoading ? <ActivityIndicator color="#fff" style={{marginLeft: 10}}/> : <Text style={styles.actionButtonText}>Assumir Caso</Text>}
+                </TouchableOpacity>
+            </View>
+        );
+    }
+    
+    // Se estiver EM ANDAMENTO e for da agência logada, mostra as opções de gerenciamento
+    if (report.status === 'in_progress' && isAssignedToMe) {
+        return (
+            <View style={styles.agencyActionsContainer}>
+                <Text style={styles.agencyActionsTitle}>Você está tratando este caso</Text>
+                <View style={styles.buttonRow}>
+                    <TouchableOpacity 
+                        style={[styles.actionButton, styles.resolveButton, {flex: 1}]} 
+                        onPress={() => handleStatusUpdate('resolved')}
+                        disabled={actionLoading}>
+                        <MaterialIcons name="check-circle" size={20} color="#fff" />
+                        <Text style={styles.actionButtonText}>Resolver</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                        style={[styles.actionButton, styles.invalidButton, {flex: 1, marginLeft: 10}]} 
+                        onPress={() => handleStatusUpdate('invalid')}
+                        disabled={actionLoading}>
+                        <MaterialIcons name="cancel" size={20} color="#fff" />
+                        <Text style={styles.actionButtonText}>Invalidar</Text>
+                    </TouchableOpacity>
+                </View>
+                <TouchableOpacity 
+                    style={[styles.actionButton, styles.dropButton]} 
+                    onPress={() => handleStatusUpdate('pending')}
+                    disabled={actionLoading}>
+                    <MaterialIcons name="undo" size={20} color="#34495e" />
+                     {actionLoading ? <ActivityIndicator color="#34495e" style={{marginLeft: 10}}/> : <Text style={[styles.actionButtonText, { color: '#34495e' }]}>Liberar Caso</Text>}
+                </TouchableOpacity>
+            </View>
+        );
+    }
+    return null;
+  };
+
 
   const commentSections = useMemo(() => {
     const rootComments = [];
@@ -153,7 +236,6 @@ const ReportDetailScreen = ({ route, navigation }) => {
   }, [navigation, route.params?.updatedReport]);
 
   useEffect(() => {
-    // Verificar se o usuário pode editar a denúncia
     checkEditPermission();
   }, [report, user]);
 
@@ -162,11 +244,7 @@ const ReportDetailScreen = ({ route, navigation }) => {
       setCanEditReport(false);
       return;
     }
-
-    // Verificar se o usuário é o autor da denúncia
     const isAuthor = report.user_id === user.id;
-    
-    // Verificar se o tempo de edição expirou (1 hora)
     const createdAt = new Date(report.created_at);
     const now = new Date();
     const oneHourInMilliseconds = 60 * 60 * 1000;
@@ -274,17 +352,13 @@ const ReportDetailScreen = ({ route, navigation }) => {
 
   const handleEdit = (comment) => {
     if (comment === null) {
-      // Cancelar edição
       setEditingComment(null);
       setEditCommentText('');
     } else {
-      // Iniciar edição
       setEditingComment(comment.id);
       setEditCommentText(comment.content);
     }
   };
-
-  // --- COMPONENTES DE RENDERIZAÇÃO ---
 
   const renderRootComment = ({ section }) => {
     const { rootComment } = section;
@@ -304,7 +378,6 @@ const ReportDetailScreen = ({ route, navigation }) => {
                 setEditCommentText={setEditCommentText}
                 handleEditComment={handleEditComment}
             >
-              {/* O botão de ver respostas agora é filho do BaseComment para garantir o alinhamento */}
               {replyCount > 0 && (
                   <TouchableOpacity style={styles.repliesToggle} onPress={() => toggleReplies(rootComment.id)}>
                       <View style={styles.replyLine} />
@@ -351,6 +424,13 @@ const ReportDetailScreen = ({ route, navigation }) => {
           </View>
         </View>
         <Text style={styles.reportTitle}>{report.title}</Text>
+
+        {report.status === 'in_progress' && report.agency_name && (
+            <View style={styles.infoRow}>
+                <MaterialIcons name="security" size={16} color="#7f8c8d" />
+                <Text style={styles.infoText}>Tratado por: {report.agency_name}</Text>
+            </View>
+        )}
         {report.location && (
           <View style={styles.infoRow}>
             <MaterialIcons name="location-on" size={16} color="#7f8c8d" />
@@ -367,6 +447,10 @@ const ReportDetailScreen = ({ route, navigation }) => {
             )}
           </View>
         )}
+
+        {/* CORREÇÃO: CHAMADA DA FUNÇÃO DE AÇÕES DA AGÊNCIA */}
+        {renderAgencyActions()}
+
         <View style={styles.cardFooter}>
           <TouchableOpacity style={styles.footerButton} onPress={handleLike}>
             <FontAwesome name={liked ? "heart" : "heart-o"} size={22} color={liked ? "#e74c3c" : "#7f8c8d"} />
@@ -503,6 +587,60 @@ const styles = StyleSheet.create({
   reportDescription: { fontSize: 15, color: '#555', lineHeight: 22, marginBottom: 15 },
   mediaContainer: { width: '100%', height: 220, borderRadius: 12, marginVertical: 10, backgroundColor: '#e0e0e0', overflow: 'hidden' },
   media: { width: '100%', height: '100%' },
+  
+  // --- NOVOS ESTILOS PARA PAINEL DA AGÊNCIA ---
+  agencyActionsContainer: {
+    marginTop: 15,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
+  },
+  agencyActionsTitle: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: '#34495e',
+      marginBottom: 15,
+      textAlign: 'center',
+  },
+  actionButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 12,
+      borderRadius: 8,
+      marginBottom: 10,
+      elevation: 2,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.2,
+      shadowRadius: 1.5,
+  },
+  actionButtonText: {
+      color: '#fff',
+      fontSize: 15,
+      fontWeight: 'bold',
+      marginLeft: 10,
+  },
+  buttonRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+  },
+  claimButton: {
+      backgroundColor: '#3498db', // Azul para "Assumir"
+  },
+  resolveButton: {
+      backgroundColor: '#2ecc71', // Verde para "Resolver"
+  },
+  invalidButton: {
+      backgroundColor: '#e74c3c', // Vermelho para "Invalidar"
+  },
+  dropButton: {
+      backgroundColor: '#ecf0f1',
+      borderWidth: 1,
+      borderColor: '#bdc3c7',
+      elevation: 0,
+  },
+
   cardFooter: { flexDirection: 'row', justifyContent: 'space-around', borderTopWidth: 1, borderTopColor: '#f0f0f0', paddingTop: 10, marginTop: 5 },
   footerButton: { flexDirection: 'row', alignItems: 'center' },
   footerButtonText: { marginLeft: 6, fontSize: 13, color: '#7f8c8d', fontWeight: '500' },
