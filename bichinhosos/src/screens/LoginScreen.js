@@ -35,7 +35,7 @@ const LoginScreen = ({ navigation }) => {
         if (user.user_type === 'agency') {
           navigation.replace('AgencyHome', { user: user });
         } else {
-          navigation.replace('Home', { user: user });
+          navigation.replace('AppPrincipal', { user: user });
         }
       } else {
         // A API já deve retornar um erro 401, que será pego no catch
