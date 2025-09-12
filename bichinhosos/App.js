@@ -22,13 +22,14 @@ import AgencyHomeScreen from './src/screens/AgencyHomeScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import ResetPasswordScreen from './src/screens/ResetPasswordScreen';
 
+// --- IMPORTANDO A NOVA TELA ---
+import EditProfileScreen from './src/screens/EditProfileScreen'; 
+
 // --- Telas de Exemplo (Placeholders) ---
 const MapScreen = () => (
   <View style={styles.placeholderContainer}><Text style={styles.placeholderText}>Tela do Mapa</Text></View>
 );
-const EditProfileScreen = () => (
-  <View style={styles.placeholderContainer}><Text style={styles.placeholderText}>Tela de Editar Perfil</Text></View>
-);
+// EditProfileScreen não é mais um placeholder
 const AchievementsScreen = () => (
   <View style={styles.placeholderContainer}><Text style={styles.placeholderText}>Tela de Conquistas</Text></View>
 );
@@ -131,7 +132,12 @@ function DrawerNavigator({ route }) {
                 initialParams={{ user }} 
                 options={{ headerShown: false }}
             />
-            <Drawer.Screen name="Editar Perfil" component={EditProfileScreen} />
+            {/* --- SUBSTITUINDO O PLACEHOLDER PELA TELA REAL --- */}
+            <Drawer.Screen 
+                name="Editar Perfil" 
+                component={EditProfileScreen} 
+                initialParams={{ user }} // Passa o objeto user para a tela
+            />
             <Drawer.Screen name="Conquistas" component={AchievementsScreen} />
             <Drawer.Screen name="Configurações" component={SettingsScreen} />
         </Drawer.Navigator>
@@ -182,4 +188,3 @@ export default function App() {
     </NavigationContainer>
   );
 }
-

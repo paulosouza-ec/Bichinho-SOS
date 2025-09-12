@@ -65,6 +65,18 @@ export const authService = {
     }
   },
 
+  changePassword: async (userId, currentPassword, newPassword) => {
+    try {
+      const response = await api.post(`/users/${userId}/change-password`, {
+        currentPassword,
+        newPassword,
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Não foi possível alterar a senha');
+    }
+},
+
   verifyResetCode: async ({ email, code }) => {
     try {
       const response = await api.post('/auth/verify-reset-code', { email, code });

@@ -706,6 +706,43 @@ app.put('/users/:id/profile', async (req, res) => {
   }
 });
 
+// rota alterar senha
+
+app.post('/users/:id/change-password', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { currentPassword, newPassword } = req.body;
+
+    // 1. Buscar o usuário e sua senha atual
+    const userResult = await pool.query('SELECT password FROM users WHERE id = $1', [id]);
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ message: 'Usuário não encontrado.' });
+    }
+    
+    // 2. Verificar se a senha atual fornecida corresponde à do banco de dados
+    const user = userResult.rows[0];
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: 'A senha atual está incorreta.' });
+    }
+
+    // 3. Criptografar e atualizar a nova senha
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    await pool.query(
+      'UPDATE users SET password = $1 WHERE id = $2',
+      [hashedPassword, id]
+    );
+
+    res.status(200).json({ message: 'Senha alterada com sucesso!' });
+
+  } catch (error) {
+    console.error('Erro ao alterar senha:', error);
+    res.status(500).json({ message: 'Erro interno ao tentar alterar a senha.' });
+  }
+});
+
 // Rota para obter denúncias do usuário
 app.get('/users/:id/reports', async (req, res) => {
   try {
