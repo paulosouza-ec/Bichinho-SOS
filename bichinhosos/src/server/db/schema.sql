@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS reports (
   is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
   photo_uri TEXT,
   media_type VARCHAR(20),
+  category VARCHAR(50) NOT NULL DEFAULT 'abandoned',
+  urgency VARCHAR(20) NOT NULL DEFAULT 'medium',
   status VARCHAR(20) NOT NULL DEFAULT 'pending',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -91,6 +93,8 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS idx_reports_user_id ON reports(user_id);
 CREATE INDEX IF NOT EXISTS idx_reports_assigned_agency_id ON reports(assigned_agency_id);
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status);
+CREATE INDEX IF NOT EXISTS idx_reports_category ON reports(category);
+CREATE INDEX IF NOT EXISTS idx_reports_urgency ON reports(urgency);
 CREATE INDEX IF NOT EXISTS idx_reports_created_at ON reports(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_comments_report_id ON comments(report_id);
 CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON comments(parent_id);

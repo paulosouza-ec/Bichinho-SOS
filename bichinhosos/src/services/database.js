@@ -205,13 +205,16 @@ export const reportService = {
     }
   },
 
-  getReports: async ({ userId, filter, status, searchTerm } = {}) => {
+  getReports: async ({ userId, filter, status, category, urgency, searchTerm, sort } = {}) => {
     try {
       const params = {};
       if (userId) params.userId = userId;
       if (filter) params.filter = filter;
       if (status) params.status = status;
+      if (category) params.category = category;
+      if (urgency) params.urgency = urgency;
       if (searchTerm) params.searchTerm = searchTerm;
+      if (sort) params.sort = sort;
 
       const response = await api.get('/api/reports', { params });
       return response.data.reports;

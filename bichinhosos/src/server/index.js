@@ -70,6 +70,22 @@ const pushSchemaReady = ensurePushTables(pool).catch((err) => {
   console.error('Erro ao garantir tabelas de notificação:', err.message);
 });
 
+const VALID_CATEGORIES = new Set(['injured', 'abuse', 'abandoned', 'puppies_at_risk']);
+const VALID_URGENCIES = new Set(['high', 'medium', 'low']);
+
+async function ensureReportClassificationColumns(dbPool) {
+  await dbPool.query(`
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS category VARCHAR(50) NOT NULL DEFAULT 'abandoned';
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS urgency VARCHAR(20) NOT NULL DEFAULT 'medium';
+    CREATE INDEX IF NOT EXISTS idx_reports_category ON reports(category);
+    CREATE INDEX IF NOT EXISTS idx_reports_urgency ON reports(urgency);
+  `);
+}
+
+const reportSchemaReady = ensureReportClassificationColumns(pool).catch((err) => {
+  console.error('Erro ao garantir colunas de categoria e urgência:', err.message);
+});
+
 // Rota de Registro com HASH DE SENHA e emissão de tokens JWT
 app.post('/auth/register', async (req, res) => {
   try {
@@ -269,7 +285,8 @@ app.post('/auth/reset-password', async (req, res) => {
 // Rota para buscar denúncias
 app.get('/api/reports', requireAuth, async (req, res) => {
   try {
-     const { userId, filter, status, searchTerm } = req.query;
+    await reportSchemaReady;
+    const { userId, filter, status, category, urgency, searchTerm, sort } = req.query;
     let query = `
       SELECT r.*, 
              u.name as user_name,
@@ -304,6 +321,22 @@ app.get('/api/reports', requireAuth, async (req, res) => {
       whereClauses.push(`r.status = $${paramCount}`);
       params.push(status);
     }
+    if (category) {
+      if (!VALID_CATEGORIES.has(category)) {
+        return res.status(400).json({ message: 'Categoria inválida.' });
+      }
+      paramCount++;
+      whereClauses.push(`r.category = $${paramCount}`);
+      params.push(category);
+    }
+    if (urgency) {
+      if (!VALID_URGENCIES.has(urgency)) {
+        return res.status(400).json({ message: 'Urgência inválida.' });
+      }
+      paramCount++;
+      whereClauses.push(`r.urgency = $${paramCount}`);
+      params.push(urgency);
+    }
     if (searchTerm) {
       paramCount++;
       whereClauses.push(`(r.title ILIKE $${paramCount} OR r.description ILIKE $${paramCount})`);
@@ -314,7 +347,14 @@ app.get('/api/reports', requireAuth, async (req, res) => {
       query += ' WHERE ' + whereClauses.join(' AND ');
     }
 
-    query += ' ORDER BY r.created_at DESC';
+    if (sort === 'priority') {
+      query += ` ORDER BY
+        CASE WHEN r.status IN ('resolved', 'invalid') THEN 1 ELSE 0 END ASC,
+        CASE r.urgency WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END ASC,
+        r.created_at DESC`;
+    } else {
+      query += ' ORDER BY r.created_at DESC';
+    }
     
     const reports = await pool.query(query, params);
     res.json({ reports: reports.rows });
@@ -348,10 +388,14 @@ app.get('/api/reports/popular', requireAuth, async (req, res) => {
 
 app.get('/api/reports/stats/agency', requireAuth, requireAgency, async (req, res) => {
   try {
-    const pending = await pool.query("SELECT COUNT(*) FROM reports WHERE status = 'pending'");
-    const in_progress = await pool.query("SELECT COUNT(*) FROM reports WHERE status = 'in_progress'");
-    const resolved = await pool.query("SELECT COUNT(*) FROM reports WHERE status = 'resolved'");
-    const total = await pool.query("SELECT COUNT(*) FROM reports");
+    await reportSchemaReady;
+    const [pending, in_progress, resolved, total, highUrgency] = await Promise.all([
+      pool.query("SELECT COUNT(*) FROM reports WHERE status = 'pending'"),
+      pool.query("SELECT COUNT(*) FROM reports WHERE status = 'in_progress'"),
+      pool.query("SELECT COUNT(*) FROM reports WHERE status = 'resolved'"),
+      pool.query("SELECT COUNT(*) FROM reports"),
+      pool.query("SELECT COUNT(*) FROM reports WHERE urgency = 'high' AND status NOT IN ('resolved', 'invalid')"),
+    ]);
 
     res.json({
       stats: {
@@ -359,6 +403,7 @@ app.get('/api/reports/stats/agency', requireAuth, requireAgency, async (req, res
         inProgress: parseInt(in_progress.rows[0].count),
         resolved: parseInt(resolved.rows[0].count),
         total: parseInt(total.rows[0].count),
+        highUrgency: parseInt(highUrgency.rows[0].count),
       }
     });
   } catch (error) {
@@ -415,15 +460,46 @@ app.post('/api/reports/:reportId/agency-notes', requireAuth, requireAgency, asyn
 // Rota para criar denúncia
 app.post('/api/reports', requireAuth, async (req, res) => {
   try {
+    await reportSchemaReady;
     if (req.user.user_type === 'agency') {
       return res.status(403).json({ message: 'Agências não podem criar denúncias.' });
     }
-    const { title, description, location, isAnonymous, media_url, media_type } = req.body;
+    const {
+      title,
+      description,
+      location,
+      isAnonymous,
+      media_url,
+      media_type,
+      category,
+      urgency,
+    } = req.body;
+
+    const normalizedCategory = category || 'abandoned';
+    const normalizedUrgency = urgency || 'medium';
+
+    if (!VALID_CATEGORIES.has(normalizedCategory)) {
+      return res.status(400).json({ message: 'Categoria de denúncia inválida.' });
+    }
+    if (!VALID_URGENCIES.has(normalizedUrgency)) {
+      return res.status(400).json({ message: 'Nível de urgência inválido.' });
+    }
+
     const authorId = isAnonymous ? null : req.user.id;
     const newReport = await pool.query(
-      `INSERT INTO reports (user_id, title, description, location, is_anonymous, photo_uri, media_type, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) RETURNING *`,
-      [authorId, title, description, location || null, Boolean(isAnonymous), media_url || null, media_type || null]
+      `INSERT INTO reports (user_id, title, description, location, is_anonymous, photo_uri, media_type, category, urgency, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW()) RETURNING *`,
+      [
+        authorId,
+        title,
+        description,
+        location || null,
+        Boolean(isAnonymous),
+        media_url || null,
+        media_type || null,
+        normalizedCategory,
+        normalizedUrgency,
+      ]
     );
     notifyAgenciesOfNewReport(pool, newReport.rows[0], req.user.id).catch((err) =>
       console.error('Erro ao notificar agências:', err.message)
@@ -504,9 +580,17 @@ app.put('/api/reports/:id/status', requireAuth, requireAgency, async (req, res) 
 // Rota para editar uma denúncia
 app.put('/api/reports/:id', requireAuth, async (req, res) => {
   try {
+    await reportSchemaReady;
     const { id } = req.params;
-    const { title, description, location } = req.body;
+    const { title, description, location, category, urgency } = req.body;
     const userId = req.user.id;
+
+    if (category !== undefined && category !== null && !VALID_CATEGORIES.has(category)) {
+      return res.status(400).json({ message: 'Categoria de denúncia inválida.' });
+    }
+    if (urgency !== undefined && urgency !== null && !VALID_URGENCIES.has(urgency)) {
+      return res.status(400).json({ message: 'Nível de urgência inválido.' });
+    }
 
     const reportCheck = await pool.query('SELECT user_id, created_at FROM reports WHERE id = $1', [id]);
     if (reportCheck.rows.length === 0) {
@@ -522,11 +606,16 @@ app.put('/api/reports/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ message: 'O tempo para edição expirou (limite de 1 hora).' });
     }
     const updatedReport = await pool.query(
-      `UPDATE reports SET title = $1, description = $2, location = $3, updated_at = NOW() WHERE id = $4 RETURNING *`,
-      [title, description, location, id]
-    );
-    notifyReportStatusChange(pool, updatedReport.rows[0], status, req.user.name).catch((err) =>
-      console.error('Erro ao notificar atualização de status:', err.message)
+      `UPDATE reports
+       SET title = $1,
+           description = $2,
+           location = $3,
+           category = COALESCE($4, category),
+           urgency = COALESCE($5, urgency),
+           updated_at = NOW()
+       WHERE id = $6
+       RETURNING *`,
+      [title, description, location, category || null, urgency || null, id]
     );
     res.json({ report: updatedReport.rows[0] });
   } catch (error) {
@@ -1134,7 +1223,7 @@ app.patch('/notifications/:id/read', requireAuth, async (req, res) => {
 
 // Inicia o servidor
 if (require.main === module) {
-  Promise.all([authSchemaReady, pushSchemaReady]).then(() => {
+  Promise.all([authSchemaReady, pushSchemaReady, reportSchemaReady]).then(() => {
     app.listen(port, () => {
       console.log(`Servidor rodando na porta ${port}`);
     });

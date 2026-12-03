@@ -90,8 +90,8 @@ async function seedDatabase() {
     const agencyId = agencyResult.rows[0].id;
 
     const report1 = await client.query(
-      `INSERT INTO reports (user_id, title, description, location, is_anonymous, status)
-       VALUES ($1, $2, $3, $4, false, 'pending')
+      `INSERT INTO reports (user_id, title, description, location, is_anonymous, category, urgency, status)
+       VALUES ($1, $2, $3, $4, false, 'abandoned', 'medium', 'pending')
        RETURNING id`,
       [
         mariaId,
@@ -102,8 +102,8 @@ async function seedDatabase() {
     );
 
     const report2 = await client.query(
-      `INSERT INTO reports (user_id, assigned_agency_id, title, description, location, is_anonymous, status)
-       VALUES ($1, $2, $3, $4, $5, false, 'in_progress')
+      `INSERT INTO reports (user_id, assigned_agency_id, title, description, location, is_anonymous, category, urgency, status)
+       VALUES ($1, $2, $3, $4, $5, false, 'puppies_at_risk', 'high', 'in_progress')
        RETURNING id`,
       [
         joaoId,
@@ -115,8 +115,8 @@ async function seedDatabase() {
     );
 
     const report3 = await client.query(
-      `INSERT INTO reports (user_id, assigned_agency_id, title, description, location, is_anonymous, status)
-       VALUES ($1, $2, $3, $4, $5, false, 'resolved')
+      `INSERT INTO reports (user_id, assigned_agency_id, title, description, location, is_anonymous, category, urgency, status)
+       VALUES ($1, $2, $3, $4, $5, false, 'injured', 'high', 'resolved')
        RETURNING id`,
       [
         mariaId,
@@ -128,8 +128,8 @@ async function seedDatabase() {
     );
 
     const report4 = await client.query(
-      `INSERT INTO reports (user_id, title, description, location, is_anonymous, status)
-       VALUES (NULL, $1, $2, $3, true, 'pending')
+      `INSERT INTO reports (user_id, title, description, location, is_anonymous, category, urgency, status)
+       VALUES (NULL, $1, $2, $3, true, 'abuse', 'high', 'pending')
        RETURNING id`,
       [
         'Suspeita de maus-tratos em residência',

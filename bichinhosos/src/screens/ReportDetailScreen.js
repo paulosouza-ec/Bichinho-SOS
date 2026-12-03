@@ -19,6 +19,7 @@ import moment from 'moment';
 import 'moment/locale/pt-br';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ReportBadges from '../components/ReportBadges';
 
 
 moment.locale('pt-br');
@@ -514,6 +515,8 @@ const refreshReport = useCallback(async () => {
           </View>
         </View>
         <Text style={styles.reportTitle}>{report.title}</Text>
+
+        <ReportBadges category={report.category} urgency={report.urgency} size="md" />
 
         {report.status === 'in_progress' && report.agency_name && (
             <View style={styles.infoRow}>

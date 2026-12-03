@@ -19,6 +19,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportService } from '../services/database';
 import api from '../services/api';
+import { REPORT_CATEGORIES, REPORT_URGENCIES } from '../constants/reportOptions';
 
 const VideoPreview = ({ uri }) => {
   const player = useVideoPlayer(uri, (videoPlayer) => {
@@ -52,6 +53,8 @@ const ReportScreen = ({ navigation, route }) => {
   const [title, setTitle] = useState(reportToEdit?.title || '');
   const [description, setDescription] = useState(reportToEdit?.description || '');
   const [location, setLocation] = useState(reportToEdit?.location || '');
+  const [category, setCategory] = useState(reportToEdit?.category || '');
+  const [urgency, setUrgency] = useState(reportToEdit?.urgency || 'medium');
   const [isAnonymous, setIsAnonymous] = useState(reportToEdit?.is_anonymous || false);
   const [focusedField, setFocusedField] = useState(null);
 
@@ -127,6 +130,14 @@ const ReportScreen = ({ navigation, route }) => {
       Alert.alert('Ação não permitida', 'Agências não podem criar denúncias.');
       return;
     }
+    if (!category) {
+      Alert.alert('Atenção', 'Selecione o tipo da denúncia.');
+      return;
+    }
+    if (!urgency) {
+      Alert.alert('Atenção', 'Selecione o nível de urgência.');
+      return;
+    }
     if (!title.trim() || !description.trim()) {
       Alert.alert('Atenção', 'Título e descrição são obrigatórios.');
       return;
@@ -143,6 +154,8 @@ const ReportScreen = ({ navigation, route }) => {
           title: title.trim(),
           description: description.trim(),
           location: location.trim() || null,
+          category,
+          urgency,
         };
         const updatedReport = await reportService.updateReport(reportToEdit.id, reportData, user.id);
         Alert.alert('Sucesso', 'Denúncia atualizada!', [
@@ -154,6 +167,8 @@ const ReportScreen = ({ navigation, route }) => {
           title: title.trim(),
           description: description.trim(),
           location: location.trim() || null,
+          category,
+          urgency,
           isAnonymous,
           media_url: mediaUrl,
           media_type: mediaType,
@@ -264,6 +279,107 @@ const ReportScreen = ({ navigation, route }) => {
           showsVerticalScrollIndicator={false}
         >
           {previewUri ? renderMediaPreview() : renderMediaPlaceholder()}
+
+          <View style={styles.card}>
+            <Text style={styles.cardSectionTitle}>Classificação da ocorrência</Text>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Tipo de ocorrência *</Text>
+              <View style={styles.categoryGrid}>
+                {REPORT_CATEGORIES.map((item) => {
+                  const isSelected = category === item.key;
+                  return (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={[
+                        styles.categoryOption,
+                        isSelected && {
+                          backgroundColor: item.bgColor,
+                          borderColor: item.color,
+                        },
+                      ]}
+                      onPress={() => setCategory(item.key)}
+                      activeOpacity={0.8}
+                    >
+                      <View
+                        style={[
+                          styles.categoryIconBadge,
+                          { backgroundColor: isSelected ? item.color : '#e9ecef' },
+                        ]}
+                      >
+                        <MaterialIcons
+                          name={item.icon}
+                          size={18}
+                          color={isSelected ? '#fff' : '#576574'}
+                        />
+                      </View>
+                      <Text
+                        style={[
+                          styles.categoryOptionText,
+                          isSelected && { color: item.color },
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {item.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={[styles.fieldGroup, { marginBottom: 0 }]}>
+              <Text style={styles.fieldLabel}>Nível de urgência *</Text>
+              <View style={styles.urgencyList}>
+                {REPORT_URGENCIES.map((item) => {
+                  const isSelected = urgency === item.key;
+                  return (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={[
+                        styles.urgencyOption,
+                        isSelected && {
+                          backgroundColor: item.bgColor,
+                          borderColor: item.accentColor,
+                        },
+                      ]}
+                      onPress={() => setUrgency(item.key)}
+                      activeOpacity={0.8}
+                    >
+                      <View
+                        style={[
+                          styles.urgencyIconBadge,
+                          { backgroundColor: isSelected ? item.accentColor : '#e9ecef' },
+                        ]}
+                      >
+                        <MaterialIcons
+                          name={item.icon}
+                          size={18}
+                          color={isSelected ? '#fff' : '#576574'}
+                        />
+                      </View>
+                      <View style={styles.urgencyTextWrapper}>
+                        <Text
+                          style={[
+                            styles.urgencyLabel,
+                            isSelected && { color: item.color },
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                        <Text style={styles.urgencyDescription}>{item.description}</Text>
+                      </View>
+                      <MaterialIcons
+                        name={isSelected ? 'radio-button-checked' : 'radio-button-unchecked'}
+                        size={20}
+                        color={isSelected ? item.accentColor : '#bdc3c7'}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
 
           <View style={styles.card}>
             <Text style={styles.cardSectionTitle}>Informações da ocorrência</Text>
@@ -563,6 +679,72 @@ const styles = StyleSheet.create({
   },
   fieldGroup: {
     marginBottom: 14,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  categoryOption: {
+    width: '48.5%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+    borderWidth: 1.5,
+    borderColor: '#e5e7eb',
+  },
+  categoryIconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  categoryOptionText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#2c3e50',
+  },
+  urgencyList: {
+    gap: 8,
+  },
+  urgencyOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1.5,
+    borderColor: '#e5e7eb',
+  },
+  urgencyIconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  urgencyTextWrapper: {
+    flex: 1,
+    marginRight: 8,
+  },
+  urgencyLabel: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  urgencyDescription: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginTop: 1,
   },
   fieldLabel: {
     fontSize: 13,

@@ -141,12 +141,17 @@ async function notifyAgenciesOfNewReport(pool, report, creatorId) {
   const agencyIds = agencies.rows.map((r) => r.id);
   if (agencyIds.length === 0) return;
 
+  const isHighUrgency = report.urgency === 'high';
   await sendPushToUsers(pool, {
     userIds: agencyIds,
     reportId: report.id,
     type: 'new_report',
-    title: 'Nova denúncia registrada',
+    title: isHighUrgency ? 'Denúncia URGENTE registrada' : 'Nova denúncia registrada',
     body: report.title,
+    data: {
+      category: report.category || null,
+      urgency: report.urgency || null,
+    },
   });
 }
 

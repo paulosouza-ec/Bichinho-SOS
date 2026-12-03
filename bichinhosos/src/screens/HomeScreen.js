@@ -13,6 +13,13 @@ import {
   ScrollView,
 } from 'react-native';
 import { reportService, notificationService } from '../services/database';
+import {
+  REPORT_STATUS_MAP,
+  getCategoryInfo,
+  getUrgencyInfo,
+} from '../constants/reportOptions';
+import ReportBadges from '../components/ReportBadges';
+import FilterModal from '../components/FilterModal';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -22,14 +29,6 @@ import 'moment/locale/pt-br';
 moment.locale('pt-br');
 
 const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png';
-
-const statusMap = {
-  pending: { text: 'Pendente', color: '#f39c12' },
-  seen: { text: 'Visualizado', color: '#3498db' },
-  in_progress: { text: 'Em Andamento', color: '#9b59b6' },
-  resolved: { text: 'Resolvido', color: '#2ecc71' },
-  invalid: { text: 'Inválido', color: '#e74c3c' },
-};
 
 const HomeScreen = ({ navigation, route }) => {
   const [reports, setReports] = useState([]);
@@ -41,6 +40,9 @@ const HomeScreen = ({ navigation, route }) => {
   const [unreadCount, setUnreadCount] = useState(0);
 
   const [activeFilter, setActiveFilter] = useState({ type: 'all', value: null });
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedUrgency, setSelectedUrgency] = useState(null);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
 
   const { user } = route.params;
   const insets = useSafeAreaInsets();
@@ -60,6 +62,12 @@ const HomeScreen = ({ navigation, route }) => {
         case 'resolved':
           params.status = 'resolved';
           break;
+      }
+      if (selectedCategory) {
+        params.category = selectedCategory;
+      }
+      if (selectedUrgency) {
+        params.urgency = selectedUrgency;
       }
       if (searchQuery) {
         params.searchTerm = searchQuery;
@@ -84,7 +92,7 @@ const HomeScreen = ({ navigation, route }) => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [activeFilter, refreshing, searchQuery, user.id]);
+  }, [activeFilter, selectedCategory, selectedUrgency, refreshing, searchQuery, user.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -115,11 +123,14 @@ const HomeScreen = ({ navigation, route }) => {
       thumbnailUrl = parts.join('.') + '.jpg';
     }
 
-    const statusInfo = statusMap[item.status] || { text: 'N/A', color: '#7f8c8d' };
+    const statusInfo = REPORT_STATUS_MAP[item.status] || { text: 'N/A', color: '#7f8c8d' };
 
     return (
       <TouchableOpacity
-        style={[styles.reportItem, isHorizontal && styles.horizontalReportItem]}
+        style={[
+          styles.reportItem,
+          isHorizontal && styles.horizontalReportItem,
+        ]}
         onPress={() => navigation.navigate('ReportDetail', { report: item, user })}
         activeOpacity={0.85}
       >
@@ -143,6 +154,8 @@ const HomeScreen = ({ navigation, route }) => {
               <Text style={styles.statusBadgeText}>{statusInfo.text}</Text>
             </View>
           </View>
+
+          <ReportBadges category={item.category} urgency={item.urgency} />
 
           {item.status === 'in_progress' && item.agency_name && (
             <View style={styles.agencyInfo}>
@@ -228,6 +241,10 @@ const HomeScreen = ({ navigation, route }) => {
       </ScrollView>
     );
   };
+
+  const activeModalFilterCount = (selectedCategory ? 1 : 0) + (selectedUrgency ? 1 : 0);
+  const activeCategoryInfo = selectedCategory ? getCategoryInfo(selectedCategory) : null;
+  const activeUrgencyInfo = selectedUrgency ? getUrgencyInfo(selectedUrgency) : null;
 
   return (
     <View style={styles.container}>
@@ -340,9 +357,58 @@ const HomeScreen = ({ navigation, route }) => {
 
           {!searchQuery && <FilterChips />}
 
-          <Text style={styles.sectionTitle}>
-            {searchQuery ? `Resultados para "${searchQuery}"` : 'Denúncias Recentes'}
-          </Text>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={[styles.sectionTitle, styles.sectionTitleInline]}>
+              {searchQuery ? `Resultados para "${searchQuery}"` : 'Denúncias Recentes'}
+            </Text>
+            <TouchableOpacity
+              style={[
+                styles.filterTriggerButton,
+                activeModalFilterCount > 0 && styles.filterTriggerButtonActive,
+              ]}
+              onPress={() => setFilterModalVisible(true)}
+              activeOpacity={0.8}
+            >
+              <MaterialIcons
+                name="tune"
+                size={16}
+                color={activeModalFilterCount > 0 ? '#fff' : '#2c3e50'}
+              />
+              <Text
+                style={[
+                  styles.filterTriggerText,
+                  activeModalFilterCount > 0 && styles.filterTriggerTextActive,
+                ]}
+              >
+                {activeModalFilterCount > 0 ? `Filtros (${activeModalFilterCount})` : 'Filtrar'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {activeModalFilterCount > 0 && (
+            <View style={styles.activeFiltersRow}>
+              {activeCategoryInfo && (
+                <TouchableOpacity
+                  style={styles.activeFilterPill}
+                  onPress={() => setSelectedCategory(null)}
+                >
+                  <Text style={styles.activeFilterPillText}>{activeCategoryInfo.label}</Text>
+                  <MaterialIcons name="close" size={14} color="#2c3e50" />
+                </TouchableOpacity>
+              )}
+              {activeUrgencyInfo && (
+                <TouchableOpacity
+                  style={styles.activeFilterPill}
+                  onPress={() => setSelectedUrgency(null)}
+                >
+                  <Text style={styles.activeFilterPillText}>
+                    Urgência: {activeUrgencyInfo.label}
+                  </Text>
+                  <MaterialIcons name="close" size={14} color="#2c3e50" />
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
 
           {reports.length > 0 ? (
             <View style={{ paddingHorizontal: 20 }}>
@@ -365,14 +431,28 @@ const HomeScreen = ({ navigation, route }) => {
                   ? 'Tente buscar com outras palavras-chave.'
                   : 'Seja o primeiro a registrar uma ocorrência na sua região.'}
               </Text>
-              {!searchQuery && (
+              {!searchQuery && (selectedCategory || selectedUrgency) ? (
                 <TouchableOpacity
                   style={styles.emptyActionButton}
-                  onPress={() => navigation.navigate('Report', { user })}
+                  onPress={() => {
+                    setSelectedCategory(null);
+                    setSelectedUrgency(null);
+                    setActiveFilter({ type: 'all', value: null });
+                  }}
                 >
-                  <MaterialIcons name="add" size={18} color="#fff" style={{ marginRight: 6 }} />
-                  <Text style={styles.emptyActionButtonText}>Nova denúncia</Text>
+                  <MaterialIcons name="filter-list" size={18} color="#fff" style={{ marginRight: 6 }} />
+                  <Text style={styles.emptyActionButtonText}>Limpar filtros</Text>
                 </TouchableOpacity>
+              ) : (
+                !searchQuery && (
+                  <TouchableOpacity
+                    style={styles.emptyActionButton}
+                    onPress={() => navigation.navigate('Report', { user })}
+                  >
+                    <MaterialIcons name="add" size={18} color="#fff" style={{ marginRight: 6 }} />
+                    <Text style={styles.emptyActionButtonText}>Nova denúncia</Text>
+                  </TouchableOpacity>
+                )
               )}
             </View>
           )}
@@ -386,6 +466,17 @@ const HomeScreen = ({ navigation, route }) => {
       >
         <MaterialIcons name="add" size={28} color="#fff" />
       </TouchableOpacity>
+
+      <FilterModal
+        visible={filterModalVisible}
+        onClose={() => setFilterModalVisible(false)}
+        category={selectedCategory}
+        urgency={selectedUrgency}
+        onApply={({ category, urgency }) => {
+          setSelectedCategory(category);
+          setSelectedUrgency(urgency);
+        }}
+      />
     </View>
   );
 };
@@ -499,6 +590,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#2c3e50',
   },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 20,
+    marginTop: 18,
+    marginBottom: 12,
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
@@ -506,6 +605,57 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginTop: 20,
     marginBottom: 12,
+  },
+  sectionTitleInline: {
+    marginHorizontal: 0,
+    marginTop: 0,
+    marginBottom: 0,
+    flex: 1,
+    marginRight: 12,
+  },
+  filterTriggerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  filterTriggerButtonActive: {
+    backgroundColor: '#2c3e50',
+    borderColor: '#2c3e50',
+  },
+  filterTriggerText: {
+    marginLeft: 5,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2c3e50',
+  },
+  filterTriggerTextActive: {
+    color: '#fff',
+  },
+  activeFiltersRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 20,
+    marginBottom: 12,
+    gap: 8,
+  },
+  activeFilterPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#e9ecef',
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    gap: 5,
+  },
+  activeFilterPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2c3e50',
   },
   filterContainer: {
     paddingHorizontal: 20,

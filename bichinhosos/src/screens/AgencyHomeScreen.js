@@ -18,6 +18,12 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import moment from 'moment';
 import 'moment/locale/pt-br';
+import {
+  getCategoryInfo,
+  getUrgencyInfo,
+} from '../constants/reportOptions';
+import ReportBadges from '../components/ReportBadges';
+import FilterModal from '../components/FilterModal';
 
 moment.locale('pt-br');
 
@@ -43,8 +49,12 @@ const AgencyHomeScreen = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const { user } = route.params;
 
-  const [stats, setStats] = useState({ pending: 0, inProgress: 0, resolved: 0 });
+  const [stats, setStats] = useState({ pending: 0, inProgress: 0, resolved: 0, highUrgency: 0 });
   const [activeStatusFilter, setActiveStatusFilter] = useState(null);
+  const [activeCategoryFilter, setActiveCategoryFilter] = useState(null);
+  const [activeUrgencyFilter, setActiveUrgencyFilter] = useState(null);
+  const [sortByPriority, setSortByPriority] = useState(true);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   
   // --- NOVO: State para controlar a visibilidade da busca ---
@@ -54,11 +64,17 @@ const AgencyHomeScreen = ({ navigation, route }) => {
 
   const loadData = useCallback(async () => {
     try {
-      if (!refreshing && !loading) {
+      if (!refreshing) {
         setLoading(true);
       }
       const [reportsData, statsData] = await Promise.all([
-        reportService.getReports({ status: activeStatusFilter, searchTerm }),
+        reportService.getReports({
+          status: activeStatusFilter,
+          category: activeCategoryFilter,
+          urgency: activeUrgencyFilter,
+          searchTerm,
+          sort: sortByPriority ? 'priority' : 'recent',
+        }),
         reportService.getAgencyStats()
       ]);
       setReports(reportsData);
@@ -74,11 +90,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [activeStatusFilter, searchTerm, refreshing]);
-
-  useEffect(() => {
-    loadData();
-  }, [activeStatusFilter]);
+  }, [activeStatusFilter, activeCategoryFilter, activeUrgencyFilter, sortByPriority, searchTerm, refreshing]);
 
   useFocusEffect(
     useCallback(() => {
@@ -127,9 +139,22 @@ const AgencyHomeScreen = ({ navigation, route }) => {
               <Text style={styles.statusBadgeText}>{statusMap[item.status]?.text || 'N/A'}</Text>
             </View>
           </View>
+
+          <ReportBadges category={item.category} urgency={item.urgency} />
+
           <Text style={styles.reportDescription} numberOfLines={3}>
             {item.description}
           </Text>
+
+          {!!item.location && (
+            <View style={styles.locationRow}>
+              <MaterialIcons name="location-on" size={14} color="#27ae60" />
+              <Text style={styles.locationText} numberOfLines={1}>
+                {item.location}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.reportFooter}>
             <Text style={styles.authorText}>
               <MaterialIcons name="person" size={12} color="#888" /> {item.is_anonymous ? 'Anônimo' : (item.user_name || 'Usuário')}
@@ -149,7 +174,26 @@ const AgencyHomeScreen = ({ navigation, route }) => {
     );
   };
   
-  // --- ALTERADO: Barra de busca foi removida daqui ---
+  const clearAllFilters = () => {
+    setActiveStatusFilter(null);
+    setActiveCategoryFilter(null);
+    setActiveUrgencyFilter(null);
+  };
+
+  const activeFiltersCount =
+    (activeStatusFilter ? 1 : 0) +
+    (activeCategoryFilter ? 1 : 0) +
+    (activeUrgencyFilter ? 1 : 0);
+  const hasActiveFilters = activeFiltersCount > 0;
+
+  const statusOptions = Object.keys(statusMap).map((key) => ({
+    key,
+    label: statusMap[key].text,
+  }));
+
+  const activeCategoryInfo = activeCategoryFilter ? getCategoryInfo(activeCategoryFilter) : null;
+  const activeUrgencyInfo = activeUrgencyFilter ? getUrgencyInfo(activeUrgencyFilter) : null;
+
   const ListHeader = () => (
     <>
       <View style={styles.statsContainer}>
@@ -158,26 +202,103 @@ const AgencyHomeScreen = ({ navigation, route }) => {
         <StatCard icon="check-circle" title="Resolvidas" value={stats.resolved} color="#2ecc71" />
       </View>
 
-      <View style={styles.filterContainer}>
-        <Text style={styles.filterTitle}>Filtrar por Status</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <TouchableOpacity 
-            style={[styles.filterButton, !activeStatusFilter && styles.filterButtonActive]}
-            onPress={() => setActiveStatusFilter(null)}
+      {stats.highUrgency > 0 && (
+        <TouchableOpacity
+          style={[
+            styles.priorityBanner,
+            activeUrgencyFilter === 'high' && styles.priorityBannerActive,
+          ]}
+          onPress={() =>
+            setActiveUrgencyFilter(activeUrgencyFilter === 'high' ? null : 'high')
+          }
+          activeOpacity={0.85}
+        >
+          <View style={styles.priorityBannerLeft}>
+            <View style={styles.priorityDot} />
+            <Text style={styles.priorityBannerTitle}>
+              {stats.highUrgency}{' '}
+              {stats.highUrgency === 1
+                ? 'caso de alta urgência em aberto'
+                : 'casos de alta urgência em aberto'}
+            </Text>
+          </View>
+          <Text style={styles.priorityBannerAction}>
+            {activeUrgencyFilter === 'high' ? 'Limpar' : 'Ver críticos'}
+          </Text>
+        </TouchableOpacity>
+      )}
+
+      <View style={styles.toolbarRow}>
+        <View style={styles.toolbarLeft}>
+          <Text style={styles.sectionTitle}>Ocorrências</Text>
+          <TouchableOpacity
+            style={[styles.sortChip, sortByPriority && styles.sortChipActive]}
+            onPress={() => setSortByPriority((prev) => !prev)}
+            activeOpacity={0.8}
           >
-            <Text style={[styles.filterButtonText, !activeStatusFilter && styles.filterTextActive]}>Todos</Text>
+            <MaterialIcons
+              name="swap-vert"
+              size={14}
+              color={sortByPriority ? '#fff' : '#2c3e50'}
+              style={{ marginRight: 4 }}
+            />
+            <Text style={[styles.sortChipText, sortByPriority && styles.sortChipTextActive]}>
+              {sortByPriority ? 'Prioridade' : 'Recentes'}
+            </Text>
           </TouchableOpacity>
-          {Object.keys(statusMap).map(key => (
-            <TouchableOpacity 
-              key={key}
-              style={[styles.filterButton, activeStatusFilter === key && styles.filterButtonActive]}
-              onPress={() => setActiveStatusFilter(key)}
-            >
-              <Text style={[styles.filterButtonText, activeStatusFilter === key && styles.filterTextActive]}>{statusMap[key].text}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.filterTriggerButton, hasActiveFilters && styles.filterTriggerButtonActive]}
+          onPress={() => setFilterModalVisible(true)}
+          activeOpacity={0.8}
+        >
+          <MaterialIcons
+            name="tune"
+            size={16}
+            color={hasActiveFilters ? '#fff' : '#2c3e50'}
+          />
+          <Text style={[styles.filterTriggerText, hasActiveFilters && styles.filterTriggerTextActive]}>
+            {hasActiveFilters ? `Filtros (${activeFiltersCount})` : 'Filtrar'}
+          </Text>
+        </TouchableOpacity>
       </View>
+
+      {hasActiveFilters && (
+        <View style={styles.activeFiltersRow}>
+          {activeStatusFilter && (
+            <TouchableOpacity
+              style={styles.activeFilterPill}
+              onPress={() => setActiveStatusFilter(null)}
+            >
+              <Text style={styles.activeFilterPillText}>
+                {statusMap[activeStatusFilter]?.text || activeStatusFilter}
+              </Text>
+              <MaterialIcons name="close" size={14} color="#2c3e50" />
+            </TouchableOpacity>
+          )}
+          {activeCategoryInfo && (
+            <TouchableOpacity
+              style={styles.activeFilterPill}
+              onPress={() => setActiveCategoryFilter(null)}
+            >
+              <Text style={styles.activeFilterPillText}>{activeCategoryInfo.label}</Text>
+              <MaterialIcons name="close" size={14} color="#2c3e50" />
+            </TouchableOpacity>
+          )}
+          {activeUrgencyInfo && (
+            <TouchableOpacity
+              style={styles.activeFilterPill}
+              onPress={() => setActiveUrgencyFilter(null)}
+            >
+              <Text style={styles.activeFilterPillText}>
+                Urgência: {activeUrgencyInfo.label}
+              </Text>
+              <MaterialIcons name="close" size={14} color="#2c3e50" />
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </>
   );
 
@@ -248,10 +369,32 @@ const AgencyHomeScreen = ({ navigation, route }) => {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyText}>Nenhuma denúncia encontrada para os filtros selecionados.</Text>
+              {hasActiveFilters && (
+                <TouchableOpacity style={styles.clearFiltersButton} onPress={clearAllFilters}>
+                  <Text style={styles.clearFiltersButtonText}>Limpar filtros</Text>
+                </TouchableOpacity>
+              )}
             </View>
           }
         />
       )}
+
+      <FilterModal
+        visible={filterModalVisible}
+        onClose={() => setFilterModalVisible(false)}
+        category={activeCategoryFilter}
+        urgency={activeUrgencyFilter}
+        status={activeStatusFilter}
+        sortByPriority={sortByPriority}
+        statusOptions={statusOptions}
+        showSort
+        onApply={({ category, urgency, status, sortByPriority: nextSort }) => {
+          setActiveCategoryFilter(category);
+          setActiveUrgencyFilter(urgency);
+          setActiveStatusFilter(status);
+          setSortByPriority(nextSort);
+        }}
+      />
     </View>
   );
 };
@@ -356,35 +499,126 @@ const styles = StyleSheet.create({
         color: '#666',
         marginTop: 2,
     },
-    filterContainer: {
-        marginTop: 10,
-        marginBottom: 15,
-    },
-    filterTitle: {
-      fontSize: 16,
-      fontWeight: 'bold',
-      color: '#333',
-      marginBottom: 10,
-    },
-    filterButton: {
+    priorityBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
       backgroundColor: '#fff',
-      paddingHorizontal: 15,
-      paddingVertical: 8,
-      borderRadius: 20,
-      marginRight: 10,
       borderWidth: 1,
-      borderColor: '#e0e0e0',
+      borderColor: '#f5b7b1',
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
+      marginBottom: 14,
     },
-    filterButtonActive: {
+    priorityBannerActive: {
+      backgroundColor: '#fdecea',
+      borderColor: '#e74c3c',
+    },
+    priorityBannerLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      marginRight: 8,
+    },
+    priorityDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: '#e74c3c',
+      marginRight: 9,
+    },
+    priorityBannerTitle: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: '#2c3e50',
+      flex: 1,
+    },
+    priorityBannerAction: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: '#c0392b',
+    },
+    toolbarRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 12,
+    },
+    toolbarLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: '#2c3e50',
+    },
+    sortChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#fff',
+      borderWidth: 1,
+      borderColor: '#dee2e6',
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 16,
+    },
+    sortChipActive: {
       backgroundColor: '#2c3e50',
       borderColor: '#2c3e50',
     },
-    filterButtonText: {
-      color: '#333',
-      fontWeight: '500',
+    sortChipText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: '#2c3e50',
     },
-    filterTextActive: {
+    sortChipTextActive: {
       color: '#fff',
+    },
+    filterTriggerButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#fff',
+      paddingVertical: 7,
+      paddingHorizontal: 12,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: '#dee2e6',
+    },
+    filterTriggerButtonActive: {
+      backgroundColor: '#2c3e50',
+      borderColor: '#2c3e50',
+    },
+    filterTriggerText: {
+      marginLeft: 5,
+      fontSize: 12,
+      fontWeight: '600',
+      color: '#2c3e50',
+    },
+    filterTriggerTextActive: {
+      color: '#fff',
+    },
+    activeFiltersRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      marginBottom: 12,
+      gap: 8,
+    },
+    activeFilterPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#e2e6ea',
+      paddingVertical: 5,
+      paddingHorizontal: 10,
+      borderRadius: 14,
+      gap: 5,
+    },
+    activeFilterPillText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: '#2c3e50',
     },
     reportItem: {
       backgroundColor: '#fff',
@@ -427,6 +661,17 @@ const styles = StyleSheet.create({
       fontSize: 10,
       fontWeight: 'bold',
     },
+    locationRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    locationText: {
+      fontSize: 12,
+      color: '#7f8c8d',
+      marginLeft: 4,
+      flex: 1,
+    },
     reportDescription: { fontSize: 14, color: '#555', lineHeight: 20, marginBottom: 12 },
     reportFooter: {
         flexDirection: 'row',
@@ -465,6 +710,18 @@ const styles = StyleSheet.create({
 
     emptyContainer: { alignItems: 'center', marginTop: 50, padding: 20 },
     emptyText: { color: '#666', fontSize: 16, textAlign: 'center' },
+    clearFiltersButton: {
+      marginTop: 14,
+      backgroundColor: '#2c3e50',
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderRadius: 10,
+    },
+    clearFiltersButtonText: {
+      color: '#fff',
+      fontSize: 13,
+      fontWeight: '600',
+    },
 });
 
 export default AgencyHomeScreen;
