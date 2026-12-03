@@ -15,6 +15,7 @@ import {
   DrawerItem 
 } from '@react-navigation/drawer';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Importando suas telas existentes
 import LoginScreen from './src/screens/LoginScreen';
@@ -32,6 +33,7 @@ import NotificationsScreen from './src/screens/NotificationsScreen';
 import EditProfileScreen from './src/screens/EditProfileScreen';
 import AchievementsScreen from './src/screens/AchievementsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
+import HowToUseScreen from './src/screens/HowToUseScreen';
 
 // --- Telas de Exemplo (Placeholders) ---
 const MapScreen = () => (
@@ -42,6 +44,16 @@ const styles = StyleSheet.create({
   placeholderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
   placeholderText: { fontSize: 18, color: '#7f8c8d' },
   sessionLoader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
+  drawerContainer: { flex: 1, backgroundColor: '#fff' },
+  drawerItemsContainer: { paddingTop: 8 },
+  drawerFooter: {
+    borderTopWidth: 1,
+    borderTopColor: '#ecf0f1',
+    paddingTop: 10,
+    paddingHorizontal: 12,
+  },
+  drawerLogoutItem: { borderRadius: 12 },
+  drawerLogoutLabel: { color: '#c0392b', fontWeight: '600', fontSize: 15 },
 });
 
 const navigationRef = createNavigationContainerRef();
@@ -85,77 +97,123 @@ function TabNavigator({ route }) {
  * 2. CONTEÚDO CUSTOMIZADO DO MENU LATERAL
  */
 function CustomDrawerContent(props) {
-    return (
-      <DrawerContentScrollView {...props}>
-        <DrawerItemList {...props} />
+  const insets = useSafeAreaInsets();
+
+  const handleLogoutPress = () => {
+    Alert.alert(
+      'Sair da Conta',
+      'Você tem certeza que deseja sair?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sair',
+          style: 'destructive',
+          onPress: async () => {
+            await authService.logout();
+            props.navigation.reset({
+              index: 0,
+              routes: [{ name: 'Login' }],
+            });
+          },
+        },
+      ]
+    );
+  };
+
+  return (
+    <View style={styles.drawerContainer}>
+      <DrawerContentScrollView
+        {...props}
+        contentContainerStyle={{ paddingTop: insets.top + 24 }}
+      >
+        <View style={styles.drawerItemsContainer}>
+          <DrawerItemList {...props} />
+        </View>
+      </DrawerContentScrollView>
+
+      <View style={[styles.drawerFooter, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <DrawerItem
           label="Sair"
-          onPress={() => 
-            Alert.alert(
-              "Sair da Conta",
-              "Você tem certeza que deseja sair?",
-              [
-                { text: "Cancelar", style: "cancel" },
-                { 
-                  text: "Sair", 
-                  style: 'destructive',
-                  onPress: async () => {
-                    await authService.logout();
-                    props.navigation.reset({
-                      index: 0,
-                      routes: [{ name: 'Login' }],
-                    });
-                  }
-                }
-              ]
-            )
-          }
-          icon={({ color, size }) => <MaterialIcons name="logout" color={color} size={size} />}
+          labelStyle={styles.drawerLogoutLabel}
+          style={styles.drawerLogoutItem}
+          onPress={handleLogoutPress}
+          icon={({ size }) => <MaterialIcons name="logout" color="#c0392b" size={size} />}
         />
-      </DrawerContentScrollView>
-    );
+      </View>
+    </View>
+  );
 }
 
 /**
  * 3. NAVEGADOR DE MENU LATERAL (DRAWER)
  */
 function DrawerNavigator({ route }) {
-    const { user } = route.params;
+  const { user } = route.params;
 
-    return (
-        <Drawer.Navigator
-            drawerContent={(props) => <CustomDrawerContent {...props} />}
-            screenOptions={{
-              headerStyle: { backgroundColor: '#27ae60' },
-              headerTintColor: '#fff',
-              headerTitleStyle: { fontWeight: 'bold' },
-            }}
-        >
-            <Drawer.Screen 
-                name="Início" 
-                component={TabNavigator} 
-                initialParams={{ user }} 
-                options={{ headerShown: false }}
-            />
-            {/* --- SUBSTITUINDO O PLACEHOLDER PELA TELA REAL --- */}
-            <Drawer.Screen 
-                name="Editar Perfil" 
-                component={EditProfileScreen} 
-                initialParams={{ user }} // Passa o objeto user para a tela
-                options={{ headerShown: false }}
-            />
-            <Drawer.Screen
-                name="Conquistas"
-                component={AchievementsScreen}
-                initialParams={{ user }}
-            />
-            <Drawer.Screen
-                name="Configurações"
-                component={SettingsScreen}
-                initialParams={{ user }}
-            />
-        </Drawer.Navigator>
-    );
+  return (
+    <Drawer.Navigator
+      drawerContent={(props) => <CustomDrawerContent {...props} />}
+      screenOptions={{
+        headerStyle: { backgroundColor: '#27ae60' },
+        headerTintColor: '#fff',
+        headerTitleStyle: { fontWeight: 'bold' },
+        drawerActiveTintColor: '#27ae60',
+        drawerActiveBackgroundColor: '#eafaf1',
+        drawerInactiveTintColor: '#2c3e50',
+        drawerItemStyle: {
+          marginVertical: 8,
+          borderRadius: 12,
+        },
+        drawerLabelStyle: {
+          fontSize: 15,
+          fontWeight: '600',
+        },
+      }}
+    >
+      <Drawer.Screen
+        name="Início"
+        component={TabNavigator}
+        initialParams={{ user }}
+        options={{
+          headerShown: false,
+          drawerIcon: ({ color, size }) => <MaterialIcons name="home" size={size} color={color} />,
+        }}
+      />
+      <Drawer.Screen
+        name="Editar Perfil"
+        component={EditProfileScreen}
+        initialParams={{ user }}
+        options={{
+          headerShown: false,
+          drawerIcon: ({ color, size }) => <MaterialIcons name="person-outline" size={size} color={color} />,
+        }}
+      />
+      <Drawer.Screen
+        name="Conquistas"
+        component={AchievementsScreen}
+        initialParams={{ user }}
+        options={{
+          drawerIcon: ({ color, size }) => <MaterialIcons name="emoji-events" size={size} color={color} />,
+        }}
+      />
+      <Drawer.Screen
+        name="Configurações"
+        component={SettingsScreen}
+        initialParams={{ user }}
+        options={{
+          drawerIcon: ({ color, size }) => <MaterialIcons name="settings" size={size} color={color} />,
+        }}
+      />
+      <Drawer.Screen
+        name="Como Usar"
+        component={HowToUseScreen}
+        initialParams={{ user }}
+        options={{
+          drawerIcon: ({ color, size }) => <MaterialIcons name="help-outline" size={size} color={color} />,
+        }}
+      />
+    </Drawer.Navigator>
+  );
 }
 
 /**

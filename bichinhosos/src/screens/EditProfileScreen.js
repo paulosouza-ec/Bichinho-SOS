@@ -51,7 +51,6 @@ const EditProfileScreen = ({ navigation, route }) => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   const loadUserData = useCallback(async () => {
     try {
@@ -129,7 +128,11 @@ const EditProfileScreen = ({ navigation, route }) => {
   };
 
   const handleSave = async () => {
-    if (!name.trim() || !nickname.trim()) {
+    const trimmedName = name.trim();
+    const trimmedNickname = nickname.trim();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName || !trimmedNickname) {
       Alert.alert('Atenção', 'Nome e apelido são obrigatórios.');
       return;
     }
@@ -138,49 +141,59 @@ const EditProfileScreen = ({ navigation, route }) => {
       return;
     }
 
+    const hasPasswordInput = Boolean(currentPassword || newPassword || confirmPassword);
+    if (hasPasswordInput) {
+      if (!currentPassword || !newPassword || !confirmPassword) {
+        Alert.alert('Atenção', 'Preencha todos os campos de senha para alterá-la.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        Alert.alert('Atenção', 'As novas senhas não coincidem.');
+        return;
+      }
+      if (newPassword.length < 6) {
+        Alert.alert('Atenção', 'A nova senha deve ter pelo menos 6 caracteres.');
+        return;
+      }
+    }
+
+    const hasProfileChanges =
+      trimmedName !== (user?.name || '') ||
+      trimmedNickname !== (user?.nickname || '') ||
+      trimmedPhone !== (user?.phone || '');
+
     setIsSaving(true);
     try {
-      const updatedUser = await authService.updateUserProfile(user.id, {
-        name: name.trim(),
-        nickname: nickname.trim(),
-        phone: phone.trim(),
-      });
-      setUser(updatedUser);
-      Alert.alert('Sucesso', 'Perfil atualizado com sucesso!');
+      if (hasPasswordInput) {
+        await authService.changePassword(user.id, currentPassword, newPassword);
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setPasswordSectionVisible(false);
+      }
+
+      if (hasProfileChanges || !hasPasswordInput) {
+        const updatedUser = await authService.updateUserProfile(user.id, {
+          name: trimmedName,
+          nickname: trimmedNickname,
+          phone: trimmedPhone,
+        });
+        setUser((prevUser) => ({ ...prevUser, ...updatedUser }));
+      }
+
+      const successMessage =
+        hasPasswordInput && hasProfileChanges
+          ? 'Perfil e senha atualizados com sucesso!'
+          : hasPasswordInput
+            ? 'Senha alterada com sucesso!'
+            : 'Perfil atualizado com sucesso!';
+
+      Alert.alert('Sucesso', successMessage);
       navigation.goBack();
     } catch (error) {
       Alert.alert('Erro', error.message);
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handleChangePassword = async () => {
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      Alert.alert('Atenção', 'Preencha todos os campos de senha.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      Alert.alert('Atenção', 'As novas senhas não coincidem.');
-      return;
-    }
-    if (newPassword.length < 6) {
-      Alert.alert('Atenção', 'A nova senha deve ter pelo menos 6 caracteres.');
-      return;
-    }
-
-    setIsChangingPassword(true);
-    try {
-      const response = await authService.changePassword(user.id, currentPassword, newPassword);
-      Alert.alert('Sucesso', response.message);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordSectionVisible(false);
-    } catch (error) {
-      Alert.alert('Erro', error.message);
-    } finally {
-      setIsChangingPassword(false);
     }
   };
 
@@ -442,7 +455,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                   </View>
                 </View>
 
-                <View style={styles.fieldGroup}>
+                <View style={[styles.fieldGroup, { marginBottom: 0 }]}>
                   <Text style={styles.fieldLabel}>Confirmar nova senha</Text>
                   <View
                     style={[
@@ -468,19 +481,6 @@ const EditProfileScreen = ({ navigation, route }) => {
                     />
                   </View>
                 </View>
-
-                <TouchableOpacity
-                  style={[styles.changePasswordButton, isChangingPassword && styles.disabledButton]}
-                  onPress={handleChangePassword}
-                  disabled={isChangingPassword}
-                  activeOpacity={0.85}
-                >
-                  {isChangingPassword ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.changePasswordButtonText}>Confirmar nova senha</Text>
-                  )}
-                </TouchableOpacity>
               </View>
             )}
           </View>
@@ -701,19 +701,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#f0f2f5',
   },
-  changePasswordButton: {
-    backgroundColor: '#2c3e50',
-    borderRadius: 12,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  changePasswordButtonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -722,7 +709,7 @@ const styles = StyleSheet.create({
     borderTopColor: '#eee',
   },
   saveButton: {
-    backgroundColor: '#27ae60',
+    backgroundColor: '#2c3e50',
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -743,7 +730,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   disabledButton: {
-    backgroundColor: '#a5d6a7',
+    backgroundColor: '#95a5a6',
   },
 });
 
