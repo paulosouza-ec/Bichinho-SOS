@@ -175,7 +175,7 @@ export default function App() {
         <Stack.Screen name="AgencyHome" component={AgencyHomeScreen} options={{ headerShown: false }}/>
         
         {/* Telas que abrem por cima de tudo */}
-        <Stack.Screen name="Report" component={ReportScreen} options={{ title: 'Nova Denúncia' }}/>
+        <Stack.Screen name="Report" component={ReportScreen} options={{ headerShown: false }}/>
         <Stack.Screen name="ReportDetail" component={ReportDetailScreen} options={{ headerShown: false }}/>
         
         {/* CORREÇÃO: Adicionando a tela de Perfil aqui para que seja alcançável de qualquer lugar */}

@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Dimensions
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -20,8 +19,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportService } from '../services/database';
 import api from '../services/api';
-
-const { width } = Dimensions.get('window');
 
 const VideoPreview = ({ uri }) => {
   const player = useVideoPlayer(uri, (videoPlayer) => {
@@ -49,11 +46,12 @@ const ReportScreen = ({ navigation, route }) => {
   const [description, setDescription] = useState(reportToEdit?.description || '');
   const [location, setLocation] = useState(reportToEdit?.location || '');
   const [isAnonymous, setIsAnonymous] = useState(reportToEdit?.is_anonymous || false);
-  
+  const [focusedField, setFocusedField] = useState(null);
+
   const [media, setMedia] = useState(null);
   const [mediaUrl, setMediaUrl] = useState(reportToEdit?.photo_uri || null);
   const [mediaType, setMediaType] = useState(reportToEdit?.media_type || null);
-  
+
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -83,6 +81,13 @@ const ReportScreen = ({ navigation, route }) => {
     }
   };
 
+  const removeMedia = () => {
+    if (isEditMode || uploading) return;
+    setMedia(null);
+    setMediaUrl(null);
+    setMediaType(null);
+  };
+
   const handleUpload = async (mediaAsset) => {
     setUploading(true);
     const formData = new FormData();
@@ -102,7 +107,7 @@ const ReportScreen = ({ navigation, route }) => {
       setMediaUrl(response.data.media_url);
       setMediaType(response.data.media_type);
     } catch (error) {
-      console.error("Erro no upload: ", error);
+      console.error('Erro no upload: ', error);
       Alert.alert('Erro de Upload', 'Não foi possível enviar sua mídia.');
       setMedia(null);
     } finally {
@@ -156,116 +161,251 @@ const ReportScreen = ({ navigation, route }) => {
   };
 
   const previewUri = media?.uri || mediaUrl;
+  const activeMediaType = mediaType || media?.type || 'image';
 
   const renderMediaPlaceholder = () => (
-    <TouchableOpacity 
-      style={[styles.mediaPicker, isEditMode && styles.disabledButton]} 
-      onPress={pickMedia} 
-      disabled={isEditMode}
-    >
-      <View style={styles.mediaPickerContent}>
-        <MaterialIcons name="add-photo-alternate" size={48} color="#95a5a6" />
-        <Text style={styles.mediaPickerText}>Toque para adicionar foto ou vídeo</Text>
-        {isEditMode && <Text style={styles.mediaPickerSubText}>(Edição de mídia indisponível)</Text>}
-      </View>
-    </TouchableOpacity>
+    <View style={styles.card}>
+      <Text style={styles.cardSectionTitle}>Mídia da ocorrência</Text>
+      <TouchableOpacity
+        style={[styles.mediaPicker, isEditMode && styles.mediaPickerDisabled]}
+        onPress={pickMedia}
+        disabled={isEditMode}
+        activeOpacity={0.75}
+      >
+        <View style={[styles.mediaIconBadge, isEditMode && styles.mediaIconBadgeDisabled]}>
+          <MaterialIcons
+            name="add-photo-alternate"
+            size={30}
+            color={isEditMode ? '#95a5a6' : '#27ae60'}
+          />
+        </View>
+        <Text style={styles.mediaPickerText}>
+          {isEditMode ? 'Mídia bloqueada na edição' : 'Adicionar foto ou vídeo'}
+        </Text>
+        <Text style={styles.mediaPickerSubText}>
+          {isEditMode
+            ? 'A alteração de mídia não está disponível.'
+            : 'Opcional · Fotos ou vídeos de até 15 segundos'}
+        </Text>
+      </TouchableOpacity>
+    </View>
   );
 
   const renderMediaPreview = () => (
-    <View style={styles.mediaPreviewContainer}>
-      {mediaType === 'image' ? (
-        <Image source={{ uri: previewUri }} style={styles.previewImage} />
-      ) : (
-        <VideoPreview uri={previewUri} />
-      )}
-      {uploading && (
-        <View style={styles.overlay}>
-          <ActivityIndicator size="large" color="#fff" />
-          <Text style={styles.overlayText}>Enviando...</Text>
-        </View>
-      )}
-       {!isEditMode && !uploading && (
-         <TouchableOpacity style={styles.changeMediaButton} onPress={pickMedia}>
-            <MaterialIcons name="edit" size={20} color="#fff" />
-         </TouchableOpacity>
-       )}
+    <View style={styles.card}>
+      <View style={styles.mediaCardHeader}>
+        <Text style={styles.cardSectionTitle}>Mídia da ocorrência</Text>
+        {!isEditMode && !uploading && (
+          <View style={styles.mediaHeaderActions}>
+            <TouchableOpacity style={styles.mediaChipButton} onPress={pickMedia}>
+              <MaterialIcons name="edit" size={14} color="#2c3e50" />
+              <Text style={styles.mediaChipText}>Trocar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.mediaChipButton, styles.removeChipButton]} onPress={removeMedia}>
+              <MaterialIcons name="delete-outline" size={14} color="#c0392b" />
+              <Text style={[styles.mediaChipText, { color: '#c0392b' }]}>Remover</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.mediaPreviewContainer}>
+        {activeMediaType === 'video' ? (
+          <VideoPreview uri={previewUri} />
+        ) : (
+          <Image source={{ uri: previewUri }} style={styles.previewImage} />
+        )}
+        {uploading && (
+          <View style={styles.overlay}>
+            <ActivityIndicator size="large" color="#fff" />
+            <Text style={styles.overlayText}>Enviando mídia...</Text>
+          </View>
+        )}
+      </View>
     </View>
   );
 
   return (
     <View style={styles.container}>
-      {/* --- CABEÇALHO --- */}
-      <View style={[styles.header, { paddingTop: insets.top }]}>
+      {/* Cabeçalho alinhado à HomeScreen */}
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            {/* Ícone trocado para 'arrow-back' como teste de segurança */}
-            <MaterialIcons name="arrow-back" size={24} color="#2c3e50" />
+          <MaterialIcons name="arrow-back" size={22} color="#2c3e50" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isEditMode ? 'Editar Denúncia' : 'Nova Denúncia'}</Text>
-        <View style={{width: 40}} />
+        <View style={styles.headerTitleContainer}>
+          <Text style={styles.headerSubtitle}>
+            {isEditMode ? 'Atualize os detalhes' : 'Ajude um animal em risco'}
+          </Text>
+          <Text style={styles.headerTitle}>
+            {isEditMode ? 'Editar Denúncia' : 'Nova Denúncia'}
+          </Text>
+        </View>
+        <View style={styles.headerRightSpacer} />
       </View>
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled">
-          
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.flexContainer}
+      >
+        <ScrollView
+          contentContainerStyle={styles.contentContainer}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {previewUri ? renderMediaPreview() : renderMediaPlaceholder()}
 
-          <View style={styles.formSection}>
-            <View style={styles.inputContainer}>
-              <MaterialIcons name="title" size={22} color="#888" style={styles.inputIcon} />
-              <TextInput style={styles.input} placeholder="Título da denúncia*" value={title} onChangeText={setTitle} placeholderTextColor="#888" />
+          <View style={styles.card}>
+            <Text style={styles.cardSectionTitle}>Informações da ocorrência</Text>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Título *</Text>
+              <View
+                style={[
+                  styles.inputContainer,
+                  focusedField === 'title' && styles.inputContainerFocused,
+                ]}
+              >
+                <MaterialIcons
+                  name="title"
+                  size={20}
+                  color={focusedField === 'title' ? '#27ae60' : '#7f8c8d'}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Ex: Cachorro ferido próximo à praça"
+                  placeholderTextColor="#95a5a6"
+                  value={title}
+                  onChangeText={setTitle}
+                  onFocus={() => setFocusedField('title')}
+                  onBlur={() => setFocusedField(null)}
+                />
+              </View>
             </View>
-            <View style={styles.inputContainer}>
-              <MaterialIcons name="description" size={22} color="#888" style={styles.inputIcon} />
-              <TextInput style={[styles.input, { height: 120, textAlignVertical: 'top' }]} placeholder="Descreva o ocorrido*" value={description} onChangeText={setDescription} multiline placeholderTextColor="#888" />
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Descrição *</Text>
+              <View
+                style={[
+                  styles.inputContainer,
+                  styles.textAreaContainer,
+                  focusedField === 'description' && styles.inputContainerFocused,
+                ]}
+              >
+                <MaterialIcons
+                  name="description"
+                  size={20}
+                  color={focusedField === 'description' ? '#27ae60' : '#7f8c8d'}
+                  style={[styles.inputIcon, styles.textAreaIcon]}
+                />
+                <TextInput
+                  style={[styles.input, styles.textAreaInput]}
+                  placeholder="Descreva o estado do animal e a situação..."
+                  placeholderTextColor="#95a5a6"
+                  value={description}
+                  onChangeText={setDescription}
+                  multiline
+                  onFocus={() => setFocusedField('description')}
+                  onBlur={() => setFocusedField(null)}
+                />
+              </View>
             </View>
-            <View style={styles.inputContainer}>
-              <MaterialIcons name="location-on" size={22} color="#888" style={styles.inputIcon} />
-              <TextInput style={styles.input} placeholder="Localização*" value={location} onChangeText={setLocation} placeholderTextColor="#888" />
+
+            <View style={[styles.fieldGroup, { marginBottom: 0 }]}>
+              <Text style={styles.fieldLabel}>Localização</Text>
+              <View
+                style={[
+                  styles.inputContainer,
+                  focusedField === 'location' && styles.inputContainerFocused,
+                ]}
+              >
+                <MaterialIcons
+                  name="location-on"
+                  size={20}
+                  color={focusedField === 'location' ? '#27ae60' : '#7f8c8d'}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Rua, bairro ou ponto de referência"
+                  placeholderTextColor="#95a5a6"
+                  value={location}
+                  onChangeText={setLocation}
+                  onFocus={() => setFocusedField('location')}
+                  onBlur={() => setFocusedField(null)}
+                />
+              </View>
             </View>
           </View>
-          
-          <View style={styles.switchContainer}>
-            <Text style={styles.switchLabel}>Enviar como anônimo?</Text>
-            <Switch 
-                value={isAnonymous} 
-                onValueChange={setIsAnonymous} 
+
+          <View style={styles.card}>
+            <View style={styles.switchRow}>
+              <View style={styles.switchInfo}>
+                <View style={[styles.privacyIconBadge, isAnonymous && styles.privacyIconBadgeActive]}>
+                  <MaterialIcons
+                    name={isAnonymous ? 'visibility-off' : 'person'}
+                    size={20}
+                    color={isAnonymous ? '#27ae60' : '#2c3e50'}
+                  />
+                </View>
+                <View style={styles.switchTextWrapper}>
+                  <Text style={styles.switchLabel}>Denúncia anônima</Text>
+                  <Text style={styles.anonymousDisclaimer}>
+                    {isAnonymous
+                      ? 'Sua identidade será totalmente preservada.'
+                      : 'Seu nome será exibido nesta denúncia.'}
+                  </Text>
+                </View>
+              </View>
+              <Switch
+                value={isAnonymous}
+                onValueChange={setIsAnonymous}
                 disabled={isEditMode}
-                trackColor={{ false: "#dcdde1", true: "#a5d6a7" }}
-                thumbColor={isAnonymous ? "#27ae60" : "#f4f3f4"}
+                trackColor={{ false: '#dcdde1', true: '#a5d6a7' }}
+                thumbColor={isAnonymous ? '#27ae60' : '#f4f3f4'}
                 ios_backgroundColor="#dcdde1"
-            />
+              />
+            </View>
           </View>
-          
-          {/* MUDANÇA AQUI: Lógica de texto reescrita para ser mais explícita */}
-          {isAnonymous ? (
-            <Text style={styles.anonymousDisclaimer}>Sua identidade será totalmente preservada.</Text>
-          ) : (
-            <Text style={styles.anonymousDisclaimer}>Seu nome de usuário será exibido na denúncia.</Text>
-          )}
-
         </ScrollView>
-      </KeyboardAvoidingView>
 
-       {/* --- BOTÃO DE AÇÃO --- */}
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 10 }]}>
-        <TouchableOpacity 
-            style={[styles.submitButton, (submitting || uploading) && styles.disabledButton]} 
-            onPress={submitReport} 
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <TouchableOpacity
+            style={[styles.submitButton, (submitting || uploading) && styles.disabledButton]}
+            onPress={submitReport}
             disabled={submitting || uploading}
-        >
-          {submitting 
-            ? <ActivityIndicator color="#fff" /> 
-            : <Text style={styles.submitButtonText}>{isEditMode ? 'SALVAR ALTERAÇÕES' : 'ENVIAR DENÚNCIA'}</Text>
-          }
-        </TouchableOpacity>
-      </View>
+            activeOpacity={0.85}
+          >
+            {submitting ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <MaterialIcons
+                  name={isEditMode ? 'check-circle' : 'send'}
+                  size={20}
+                  color="#fff"
+                  style={styles.submitIcon}
+                />
+                <Text style={styles.submitButtonText}>
+                  {isEditMode ? 'Salvar alterações' : 'Enviar denúncia'}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
     </View>
   );
 };
 
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8f9fa' },
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+  },
+  flexContainer: {
+    flex: 1,
+  },
   header: {
     backgroundColor: '#fff',
     paddingBottom: 15,
@@ -276,46 +416,121 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
-  backButton: { padding: 5 },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#2c3e50',
-  },
-  contentContainer: { 
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 100 
-  },
-  mediaPicker: {
-    height: 200,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#dcdde1',
-    borderStyle: 'dashed',
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#f0f2f5',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 25,
   },
-  mediaPickerContent: {
+  headerTitleContainer: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    color: '#7f8c8d',
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  headerRightSpacer: {
+    width: 40,
+  },
+  contentContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 15,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+  },
+  cardSectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 12,
+  },
+  mediaPicker: {
+    height: 160,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#a5d6a7',
+    borderStyle: 'dashed',
+    backgroundColor: '#f8fbf9',
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  mediaPickerDisabled: {
+    borderColor: '#dcdde1',
+    backgroundColor: '#f0f2f5',
+  },
+  mediaIconBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#eafaf1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  mediaIconBadgeDisabled: {
+    backgroundColor: '#e5e7eb',
   },
   mediaPickerText: {
-    marginTop: 10,
-    fontSize: 16,
-    color: '#7f8c8d',
-    fontWeight: '500'
+    fontSize: 15,
+    color: '#2c3e50',
+    fontWeight: '600',
   },
   mediaPickerSubText: {
     fontSize: 12,
-    color: '#95a5a6',
+    color: '#7f8c8d',
     marginTop: 4,
+    textAlign: 'center',
+  },
+  mediaCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  mediaHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  mediaChipButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f0f2f5',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+    marginLeft: 8,
+  },
+  removeChipButton: {
+    backgroundColor: '#fdecea',
+  },
+  mediaChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2c3e50',
+    marginLeft: 4,
   },
   mediaPreviewContainer: {
-    height: 220,
+    height: 200,
     borderRadius: 12,
-    marginBottom: 25,
     overflow: 'hidden',
     backgroundColor: '#e0e0e0',
   },
@@ -325,7 +540,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(44, 62, 80, 0.65)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -333,78 +548,109 @@ const styles = StyleSheet.create({
     color: '#fff',
     marginTop: 10,
     fontWeight: 'bold',
+    fontSize: 14,
   },
-  changeMediaButton: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    padding: 8,
-    borderRadius: 20,
+  fieldGroup: {
+    marginBottom: 14,
   },
-  formSection: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 5,
-    borderWidth: 1,
-    borderColor: '#eee',
-    elevation: 1,
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#34495e',
+    marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
-    //alignItems: 'center',
+    alignItems: 'center',
     backgroundColor: '#f0f2f5',
     borderRadius: 12,
-    paddingHorizontal: 15,
-    marginBottom: 10,
+    paddingHorizontal: 14,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  inputContainerFocused: {
+    borderColor: '#27ae60',
+    backgroundColor: '#fff',
+  },
+  textAreaContainer: {
+    alignItems: 'flex-start',
   },
   inputIcon: {
     marginRight: 10,
-    marginTop: 12,
+  },
+  textAreaIcon: {
+    marginTop: 14,
   },
   input: {
     flex: 1,
-    height: 50,
-    fontSize: 16,
-    color: '#333',
+    minHeight: 46,
+    fontSize: 15,
+    color: '#2c3e50',
     paddingVertical: 10,
   },
-  switchContainer: {
+  textAreaInput: {
+    height: 110,
+    textAlignVertical: 'top',
+  },
+  switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 20,
-    paddingHorizontal: 10,
+  },
+  switchInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 12,
+  },
+  privacyIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f0f2f5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  privacyIconBadgeActive: {
+    backgroundColor: '#eafaf1',
+  },
+  switchTextWrapper: {
+    flex: 1,
   },
   switchLabel: {
-    fontSize: 16,
-    fontWeight: '500',
+    fontSize: 15,
+    fontWeight: 'bold',
     color: '#2c3e50',
   },
   anonymousDisclaimer: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#7f8c8d',
-    paddingHorizontal: 10,
-    marginTop: 5,
+    marginTop: 2,
+    lineHeight: 17,
   },
   footer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     paddingHorizontal: 20,
-    paddingTop: 10,
-    backgroundColor: '#f8f9fa',
+    paddingTop: 12,
+    backgroundColor: '#fff',
     borderTopWidth: 1,
     borderTopColor: '#eee',
   },
   submitButton: {
     backgroundColor: '#27ae60',
-    padding: 15,
     borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 55,
+    height: 52,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+  },
+  submitIcon: {
+    marginRight: 8,
   },
   submitButtonText: {
     color: '#fff',
@@ -413,7 +659,6 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     backgroundColor: '#a5d6a7',
-    opacity: 0.8,
   },
 });
 
