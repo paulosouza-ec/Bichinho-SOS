@@ -1,6 +1,9 @@
-import React from 'react';
-import { View, Text, StyleSheet, Alert } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { setUnauthorizedHandler } from './src/services/api';
+import { authService } from './src/services/database';
+import { clearTokens, getAccessToken, getRefreshToken } from './src/services/tokenStorage';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { 
@@ -39,8 +42,11 @@ const SettingsScreen = () => (
 
 const styles = StyleSheet.create({
   placeholderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
-  placeholderText: { fontSize: 18, color: '#7f8c8d' }
+  placeholderText: { fontSize: 18, color: '#7f8c8d' },
+  sessionLoader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
 });
+
+const navigationRef = createNavigationContainerRef();
 
 // --- Definição dos Navegadores ---
 const Stack = createStackNavigator();
@@ -95,7 +101,8 @@ function CustomDrawerContent(props) {
                 { 
                   text: "Sair", 
                   style: 'destructive',
-                  onPress: () => {
+                  onPress: async () => {
+                    await authService.logout();
                     props.navigation.reset({
                       index: 0,
                       routes: [{ name: 'Login' }],
@@ -148,10 +155,72 @@ function DrawerNavigator({ route }) {
  * 4. NAVEGADOR PRINCIPAL (STACK)
  */
 export default function App() {
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [initialSession, setInitialSession] = useState({
+    routeName: 'Login',
+    params: undefined,
+  });
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      if (navigationRef.isReady()) {
+        navigationRef.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
+      }
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function restoreSession() {
+      try {
+        const [accessToken, refreshToken] = await Promise.all([
+          getAccessToken(),
+          getRefreshToken(),
+        ]);
+
+        if (!accessToken && !refreshToken) {
+          return;
+        }
+
+        const user = await authService.getCurrentUser();
+        if (mounted && user) {
+          setInitialSession({
+            routeName: user.user_type === 'agency' ? 'AgencyHome' : 'AppPrincipal',
+            params: { user },
+          });
+        }
+      } catch (_) {
+        await clearTokens();
+      } finally {
+        if (mounted) {
+          setCheckingSession(false);
+        }
+      }
+    }
+
+    restoreSession();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (checkingSession) {
+    return (
+      <View style={styles.sessionLoader}>
+        <ActivityIndicator size="large" color="#27ae60" />
+      </View>
+    );
+  }
+
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Stack.Navigator 
-        initialRouteName="Login"
+        initialRouteName={initialSession.routeName}
         screenOptions={{
             headerStyle: { backgroundColor: '#27ae60' },
             headerTintColor: '#fff',
@@ -168,11 +237,17 @@ export default function App() {
         <Stack.Screen
             name="AppPrincipal"
             component={DrawerNavigator}
+            initialParams={initialSession.routeName === 'AppPrincipal' ? initialSession.params : undefined}
             options={{ headerShown: false }}
         />
 
         {/* A tela da agência continua separada */}
-        <Stack.Screen name="AgencyHome" component={AgencyHomeScreen} options={{ headerShown: false }}/>
+        <Stack.Screen
+          name="AgencyHome"
+          component={AgencyHomeScreen}
+          initialParams={initialSession.routeName === 'AgencyHome' ? initialSession.params : undefined}
+          options={{ headerShown: false }}
+        />
         
         {/* Telas que abrem por cima de tudo */}
         <Stack.Screen name="Report" component={ReportScreen} options={{ headerShown: false }}/>

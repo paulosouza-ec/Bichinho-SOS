@@ -128,7 +128,8 @@ const ProfileScreen = ({ navigation, route }) => {
         {
           text: 'Sair',
           style: 'destructive',
-          onPress: () => {
+          onPress: async () => {
+            await authService.logout();
             navigation.reset({
               index: 0,
               routes: [{ name: 'Login' }],

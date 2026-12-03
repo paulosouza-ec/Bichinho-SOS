@@ -7,6 +7,15 @@ const cors = require('cors');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const { sendResetCodeEmail } = require('./emailService');
+const {
+  ensureRefreshTokensTable,
+  issueTokenPair,
+  rotateRefreshToken,
+  revokeRefreshToken,
+  revokeAllUserRefreshTokens,
+  sanitizeUser,
+  createAuthMiddlewares,
+} = require('./auth');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -19,6 +28,8 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD,
   port: process.env.DB_PORT || 5432,
 });
+
+const { requireAuth, requireAgency } = createAuthMiddlewares(pool);
 
 // Configuração do Cloudinary
 const cloudinary = require('cloudinary').v2;
@@ -37,16 +48,26 @@ const upload = multer({
 // Middlewares
 app.use(cors({
   origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(bodyParser.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Rota de Registro com HASH DE SENHA
+// Garante tabela de refresh tokens antes de atender requisições que dependam dela
+const authSchemaReady = ensureRefreshTokensTable(pool).catch((err) => {
+  console.error('Erro ao garantir tabela refresh_tokens:', err.message);
+});
+
+// Rota de Registro com HASH DE SENHA e emissão de tokens JWT
 app.post('/auth/register', async (req, res) => {
   try {
+    await authSchemaReady;
     const { user_type, email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ message: 'E-mail e senha são obrigatórios.' });
+    }
+
     const emailCheck = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
     if (emailCheck.rows.length > 0) return res.status(400).json({ message: 'Email já cadastrado' });
 
@@ -59,10 +80,12 @@ app.post('/auth/register', async (req, res) => {
       if (cnpjCheck.rows.length > 0) return res.status(400).json({ message: 'CNPJ já cadastrado' });
       
       const newUser = await pool.query(
-        `INSERT INTO users (name, email, password, phone, profile_pic, user_type, organization_name, cnpj, address) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, name, email, profile_pic, user_type`,
+        `INSERT INTO users (name, email, password, phone, profile_pic, user_type, organization_name, cnpj, address) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, name, email, profile_pic, user_type, organization_name`,
         [organization_name, email, hashedPassword, phone, profile_pic || null, 'agency', organization_name, cnpj, address]
       );
-      return res.status(201).json({ user: newUser.rows[0] });
+      const user = newUser.rows[0];
+      const tokens = await issueTokenPair(pool, user);
+      return res.status(201).json({ user, ...tokens });
 
     } else {
       const { name, phone, nickname, profile_pic } = req.body;
@@ -73,7 +96,9 @@ app.post('/auth/register', async (req, res) => {
         `INSERT INTO users (name, email, password, phone, nickname, profile_pic, user_type) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, email, nickname, profile_pic, user_type`,
         [name, email, hashedPassword, phone, nickname, profile_pic || null, 'common']
       );
-      return res.status(201).json({ user: newUser.rows[0] });
+      const user = newUser.rows[0];
+      const tokens = await issueTokenPair(pool, user);
+      return res.status(201).json({ user, ...tokens });
     }
   } catch (error) {
     console.error('Erro no registro:', error);
@@ -81,10 +106,15 @@ app.post('/auth/register', async (req, res) => {
   }
 });
 
-// Rota de Login com HASH DE SENHA
+// Rota de Login com HASH DE SENHA e JWT (Access + Refresh Token)
 app.post('/auth/login', async (req, res) => {
   try {
+    await authSchemaReady;
     const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ message: 'E-mail e senha são obrigatórios.' });
+    }
+
     const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
     if (result.rows.length === 0) {
       return res.status(401).json({ message: 'Credenciais inválidas' });
@@ -95,11 +125,60 @@ app.post('/auth/login', async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({ message: 'Credenciais inválidas' });
     }
-    delete user.password; 
-    res.json({ user });
+
+    const safeUser = sanitizeUser(user);
+    const tokens = await issueTokenPair(pool, safeUser);
+    res.json({ user: safeUser, ...tokens });
   } catch (error) {
     console.error('Erro no login:', error);
     res.status(500).json({ message: 'Erro ao fazer login' });
+  }
+});
+
+// Rota para renovar Access Token via Refresh Token (com rotação)
+app.post('/auth/refresh', async (req, res) => {
+  try {
+    await authSchemaReady;
+    const { refreshToken } = req.body;
+    const result = await rotateRefreshToken(pool, refreshToken);
+    res.json(result);
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Erro ao renovar token:', error);
+    res.status(500).json({ message: 'Erro ao renovar sessão.' });
+  }
+});
+
+// Rota de Logout (revoga refresh token)
+app.post('/auth/logout', async (req, res) => {
+  try {
+    await authSchemaReady;
+    const { refreshToken } = req.body || {};
+    await revokeRefreshToken(pool, refreshToken);
+    res.json({ message: 'Logout realizado com sucesso.' });
+  } catch (error) {
+    console.error('Erro no logout:', error);
+    res.status(500).json({ message: 'Erro ao realizar logout.' });
+  }
+});
+
+// Rota para obter o usuário autenticado atual
+app.get('/auth/me', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, name, email, phone, nickname, profile_pic, bio, user_type, organization_name, cnpj, address
+       FROM users WHERE id = $1`,
+      [req.user.id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'Usuário não encontrado.' });
+    }
+    res.json({ user: result.rows[0] });
+  } catch (error) {
+    console.error('Erro em /auth/me:', error);
+    res.status(500).json({ message: 'Erro ao buscar dados da sessão.' });
   }
 });
 
@@ -167,6 +246,7 @@ app.post('/auth/reset-password', async (req, res) => {
       'UPDATE users SET password = $1, reset_password_code = NULL, reset_password_expires = NULL WHERE email = $2',
       [hashedPassword, email]
     );
+    await revokeAllUserRefreshTokens(pool, userResult.rows[0].id);
 
     res.status(200).json({ message: 'Senha redefinida com sucesso!' });
   } catch (error) {
@@ -176,7 +256,7 @@ app.post('/auth/reset-password', async (req, res) => {
 });
 
 // Rota para buscar denúncias
-app.get('/api/reports', async (req, res) => {
+app.get('/api/reports', requireAuth, async (req, res) => {
   try {
      const { userId, filter, status, searchTerm } = req.query;
     let query = `
@@ -195,9 +275,13 @@ app.get('/api/reports', async (req, res) => {
     let paramCount = 0;
 
     if (userId && !isNaN(userId)) {
+      const targetUserId = parseInt(userId, 10);
       paramCount++;
       whereClauses.push(`r.user_id = $${paramCount}`);
-      params.push(parseInt(userId));
+      params.push(targetUserId);
+      if (targetUserId !== req.user.id) {
+        whereClauses.push('r.is_anonymous = false');
+      }
     }
     if (filter === 'anonymous') {
       whereClauses.push('r.is_anonymous = true');
@@ -230,7 +314,7 @@ app.get('/api/reports', async (req, res) => {
 });
 
 // ROTA CORRIGIDA: movida para ANTES de /api/reports/:id
-app.get('/api/reports/popular', async (req, res) => {
+app.get('/api/reports/popular', requireAuth, async (req, res) => {
     try {
       const query = `
         SELECT r.*, 
@@ -251,7 +335,7 @@ app.get('/api/reports/popular', async (req, res) => {
     }
   });
 
-app.get('/api/reports/stats/agency', async (req, res) => {
+app.get('/api/reports/stats/agency', requireAuth, requireAgency, async (req, res) => {
   try {
     const pending = await pool.query("SELECT COUNT(*) FROM reports WHERE status = 'pending'");
     const in_progress = await pool.query("SELECT COUNT(*) FROM reports WHERE status = 'in_progress'");
@@ -272,7 +356,7 @@ app.get('/api/reports/stats/agency', async (req, res) => {
   }
 });
 
-app.get('/api/reports/:reportId/agency-notes', async (req, res) => {
+app.get('/api/reports/:reportId/agency-notes', requireAuth, requireAgency, async (req, res) => {
   try {
     const { reportId } = req.params;
     const notes = await pool.query(
@@ -290,10 +374,11 @@ app.get('/api/reports/:reportId/agency-notes', async (req, res) => {
   }
 });
 
-app.post('/api/reports/:reportId/agency-notes', async (req, res) => {
+app.post('/api/reports/:reportId/agency-notes', requireAuth, requireAgency, async (req, res) => {
   try {
     const { reportId } = req.params;
-    const { userId, content } = req.body;
+    const { content } = req.body;
+    const userId = req.user.id;
     const newNote = await pool.query(
       `INSERT INTO agency_notes (report_id, user_id, content) VALUES ($1, $2, $3) RETURNING *`,
       [reportId, userId, content]
@@ -314,13 +399,14 @@ app.post('/api/reports/:reportId/agency-notes', async (req, res) => {
 });
 
 // Rota para criar denúncia
-app.post('/api/reports', async (req, res) => {
+app.post('/api/reports', requireAuth, async (req, res) => {
   try {
-    const { userId, title, description, location, isAnonymous, media_url, media_type } = req.body;
+    const { title, description, location, isAnonymous, media_url, media_type } = req.body;
+    const authorId = isAnonymous ? null : req.user.id;
     const newReport = await pool.query(
       `INSERT INTO reports (user_id, title, description, location, is_anonymous, photo_uri, media_type, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) RETURNING *`,
-      [isAnonymous ? null : userId, title, description, location || null, isAnonymous, media_url || null, media_type || null]
+      [authorId, title, description, location || null, Boolean(isAnonymous), media_url || null, media_type || null]
     );
     res.status(201).json({ report: newReport.rows[0] });
   } catch (error) {
@@ -330,16 +416,11 @@ app.post('/api/reports', async (req, res) => {
 });
 
 
-app.put('/api/reports/:id/status', async (req, res) => {
+app.put('/api/reports/:id/status', requireAuth, requireAgency, async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, agencyId } = req.body; // agencyId é o user.id da agência
-
-    // Verifica se quem está fazendo a requisição é uma agência
-    const agencyCheck = await pool.query('SELECT user_type FROM users WHERE id = $1', [agencyId]);
-    if (agencyCheck.rows.length === 0 || agencyCheck.rows[0].user_type !== 'agency') {
-      return res.status(403).json({ message: 'Ação permitida apenas para agências.' });
-    }
+    const { status } = req.body;
+    const agencyId = req.user.id;
 
     const report = await pool.query('SELECT * FROM reports WHERE id = $1', [id]);
     if (report.rows.length === 0) {
@@ -398,10 +479,11 @@ app.put('/api/reports/:id/status', async (req, res) => {
 
 
 // Rota para editar uma denúncia
-app.put('/api/reports/:id', async (req, res) => {
+app.put('/api/reports/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, location, userId } = req.body;
+    const { title, description, location } = req.body;
+    const userId = req.user.id;
 
     const reportCheck = await pool.query('SELECT user_id, created_at FROM reports WHERE id = $1', [id]);
     if (reportCheck.rows.length === 0) {
@@ -427,7 +509,7 @@ app.put('/api/reports/:id', async (req, res) => {
   }
 });
 
-app.get('/api/reports/:id', async (req, res) => {
+app.get('/api/reports/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const reportResult = await pool.query(
@@ -454,10 +536,10 @@ app.get('/api/reports/:id', async (req, res) => {
 });
 
 // Rota para curtir/descurtir uma denúncia
-app.post('/api/reports/:id/like', async (req, res) => {
+app.post('/api/reports/:id/like', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.body;
+    const userId = req.user.id;
 
     const existingLike = await pool.query(
       'SELECT * FROM likes WHERE report_id = $1 AND user_id = $2',
@@ -484,10 +566,11 @@ app.post('/api/reports/:id/like', async (req, res) => {
 });
 
 // Rota para adicionar comentário
-app.post('/api/reports/:id/comments', async (req, res) => {
+app.post('/api/reports/:id/comments', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId, content, parentId } = req.body;
+    const { content, parentId } = req.body;
+    const userId = req.user.id;
 
     const newComment = await pool.query(
       `INSERT INTO comments (report_id, user_id, content, parent_id)
@@ -514,7 +597,7 @@ app.post('/api/reports/:id/comments', async (req, res) => {
 });
 
 // Rota para buscar comentários de uma denúncia
-app.get('/api/reports/:id/comments', async (req, res) => {
+app.get('/api/reports/:id/comments', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -535,10 +618,10 @@ app.get('/api/reports/:id/comments', async (req, res) => {
 });
 
 // Rota para verificar se usuário curtiu uma denúncia
-app.get('/api/reports/:id/likes/check', async (req, res) => {
+app.get('/api/reports/:id/likes/check', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.query;
+    const userId = req.user.id;
 
     const like = await pool.query(
       'SELECT * FROM likes WHERE report_id = $1 AND user_id = $2',
@@ -553,7 +636,7 @@ app.get('/api/reports/:id/likes/check', async (req, res) => {
 });
 
 // Rota para contar likes de uma denúncia
-app.get('/api/reports/:id/likes/count', async (req, res) => {
+app.get('/api/reports/:id/likes/count', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -594,10 +677,11 @@ app.post('/auth/check-nickname', async (req, res) => {
 });
 
 // Rota de edição de comentário
-app.put('/api/reports/:reportId/comments/:commentId', async (req, res) => {
+app.put('/api/reports/:reportId/comments/:commentId', requireAuth, async (req, res) => {
   try {
     const { commentId } = req.params;
-    const { content, userId } = req.body;
+    const { content } = req.body;
+    const userId = req.user.id;
 
     const commentCheck = await pool.query(
       'SELECT * FROM comments WHERE id = $1 AND user_id = $2',
@@ -621,10 +705,10 @@ app.put('/api/reports/:reportId/comments/:commentId', async (req, res) => {
 });
 
 // Rota para excluir comentário
-app.delete('/api/reports/:reportId/comments/:commentId', async (req, res) => {
+app.delete('/api/reports/:reportId/comments/:commentId', requireAuth, async (req, res) => {
   try {
     const { commentId } = req.params;
-    const { userId } = req.body;
+    const userId = req.user.id;
 
     const commentCheck = await pool.query(
       'SELECT * FROM comments WHERE id = $1 AND user_id = $2',
@@ -644,13 +728,21 @@ app.delete('/api/reports/:reportId/comments/:commentId', async (req, res) => {
 });
 
 // Rota para buscar perfil
-app.get('/users/:id/profile', async (req, res) => {
+app.get('/users/:id/profile', requireAuth, async (req, res) => {
   try {
-    const { id } = req.params;
-    
+    const targetId = parseInt(req.params.id, 10);
+    if (Number.isNaN(targetId)) {
+      return res.status(400).json({ message: 'ID de usuário inválido.' });
+    }
+
+    const isOwner = targetId === req.user.id;
+    const columns = isOwner
+      ? 'id, name, email, phone, nickname, profile_pic, bio, user_type, organization_name'
+      : 'id, name, nickname, profile_pic, bio, user_type, organization_name';
+
     const user = await pool.query(
-      'SELECT id, name, email, nickname, profile_pic, bio FROM users WHERE id = $1',
-      [id]
+      `SELECT ${columns} FROM users WHERE id = $1`,
+      [targetId]
     );
     
     if (user.rows.length === 0) {
@@ -665,9 +757,16 @@ app.get('/users/:id/profile', async (req, res) => {
 });
 
 // Rota para atualizar perfil
-app.put('/users/:id/profile', async (req, res) => {
+app.put('/users/:id/profile', requireAuth, async (req, res) => {
   try {
-    const { id } = req.params;
+    const targetId = parseInt(req.params.id, 10);
+    if (Number.isNaN(targetId)) {
+      return res.status(400).json({ message: 'ID de usuário inválido.' });
+    }
+    if (targetId !== req.user.id) {
+      return res.status(403).json({ message: 'Você não tem permissão para editar este perfil.' });
+    }
+
     const fields = req.body;
 
     const allowedUpdates = ['bio', 'profile_pic', 'name', 'nickname', 'phone'];
@@ -687,8 +786,8 @@ app.put('/users/:id/profile', async (req, res) => {
       .join(', ');
     const values = Object.values(updates);
     
-    const query = `UPDATE users SET ${setClause} WHERE id = $${values.length + 1} RETURNING id, name, email, nickname, profile_pic, bio`;
-    values.push(id);
+    const query = `UPDATE users SET ${setClause} WHERE id = $${values.length + 1} RETURNING id, name, email, phone, nickname, profile_pic, bio, user_type`;
+    values.push(targetId);
 
     const updatedUser = await pool.query(query, values);
     
@@ -708,13 +807,20 @@ app.put('/users/:id/profile', async (req, res) => {
 
 // rota alterar senha
 
-app.post('/users/:id/change-password', async (req, res) => {
+app.post('/users/:id/change-password', requireAuth, async (req, res) => {
   try {
-    const { id } = req.params;
+    const targetId = parseInt(req.params.id, 10);
+    if (Number.isNaN(targetId)) {
+      return res.status(400).json({ message: 'ID de usuário inválido.' });
+    }
+    if (targetId !== req.user.id) {
+      return res.status(403).json({ message: 'Você não tem permissão para alterar a senha de outro usuário.' });
+    }
+
     const { currentPassword, newPassword } = req.body;
 
     // 1. Buscar o usuário e sua senha atual
-    const userResult = await pool.query('SELECT password FROM users WHERE id = $1', [id]);
+    const userResult = await pool.query('SELECT id, email, user_type, password FROM users WHERE id = $1', [targetId]);
     if (userResult.rows.length === 0) {
       return res.status(404).json({ message: 'Usuário não encontrado.' });
     }
@@ -732,10 +838,14 @@ app.post('/users/:id/change-password', async (req, res) => {
 
     await pool.query(
       'UPDATE users SET password = $1 WHERE id = $2',
-      [hashedPassword, id]
+      [hashedPassword, targetId]
     );
 
-    res.status(200).json({ message: 'Senha alterada com sucesso!' });
+    // Revoga sessões antigas e emite novo par para a sessão atual
+    await revokeAllUserRefreshTokens(pool, targetId);
+    const tokens = await issueTokenPair(pool, user);
+
+    res.status(200).json({ message: 'Senha alterada com sucesso!', ...tokens });
 
   } catch (error) {
     console.error('Erro ao alterar senha:', error);
@@ -744,7 +854,7 @@ app.post('/users/:id/change-password', async (req, res) => {
 });
 
 // Rota para obter denúncias do usuário
-app.get('/users/:id/reports', async (req, res) => {
+app.get('/users/:id/reports', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -761,10 +871,10 @@ app.get('/users/:id/reports', async (req, res) => {
 });
 
 // Rota para excluir denúncia
-app.delete('/api/reports/:id', async (req, res) => {
+app.delete('/api/reports/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId } = req.body;
+    const userId = req.user.id;
     
     const reportCheck = await pool.query(
       'SELECT * FROM reports WHERE id = $1 AND user_id = $2',
@@ -787,7 +897,7 @@ app.delete('/api/reports/:id', async (req, res) => {
 });
 
 // --- ROTA DE ESTATÍSTICAS CORRIGIDA E OTIMIZADA ---
-app.get('/users/:id/stats', async (req, res) => {
+app.get('/users/:id/stats', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -815,7 +925,7 @@ app.get('/users/:id/stats', async (req, res) => {
 });
 
 // Rota para buscar conquistas do usuário
-app.get('/users/:id/achievements', async (req, res) => {
+app.get('/users/:id/achievements', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -856,7 +966,7 @@ app.get('/users/:id/achievements', async (req, res) => {
 });
 
 // Rota para upload
-app.post('/api/upload', upload.single('media'), (req, res) => {
+app.post('/api/upload', requireAuth, upload.single('media'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ message: 'Nenhum arquivo enviado.' });
   }
@@ -893,6 +1003,12 @@ app.post('/api/upload', upload.single('media'), (req, res) => {
 
 
 // Inicia o servidor
-app.listen(port, () => {
-  console.log(`Servidor rodando na porta ${port}`);
-});
+if (require.main === module) {
+  authSchemaReady.then(() => {
+    app.listen(port, () => {
+      console.log(`Servidor rodando na porta ${port}`);
+    });
+  });
+}
+
+module.exports = { app, pool };

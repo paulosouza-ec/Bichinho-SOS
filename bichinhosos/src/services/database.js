@@ -1,11 +1,20 @@
 import api from './api';
+import {
+  clearTokens,
+  getRefreshToken,
+  saveTokens,
+} from './tokenStorage';
+
+function extractErrorMessage(error, fallback) {
+  return error?.response?.data?.message || error?.message || fallback;
+}
 
 export const mediaService = {
   uploadMedia: async (file) => {
     try {
       const formData = new FormData();
-      
-      // CORREÇÃO: Formato correto para React Native
+
+      // Formato correto para React Native
       formData.append('media', {
         uri: file.uri,
         type: file.type || `image/${file.uri.split('.').pop()}`,
@@ -20,8 +29,9 @@ export const mediaService = {
 
       return response.data;
     } catch (error) {
-      console.error('Erro no upload:', error.response?.data || error.message);
-      throw new Error(error.response?.data?.message || 'Erro ao enviar mídia');
+      const message = extractErrorMessage(error, 'Erro ao enviar mídia');
+      console.error('Erro no upload:', message);
+      throw new Error(message);
     }
   },
 };
@@ -29,39 +39,79 @@ export const mediaService = {
 export const authService = {
   registerUser: async (userData) => {
     try {
-      const response = await api.post('/auth/register', userData);
+      const response = await api.post('/auth/register', userData, { _skipAuth: true });
       return response.data.user;
     } catch (error) {
-      console.error('Erro no registro:', error.response?.data || error.message);
-      throw new Error(error.response?.data?.message || 'Erro ao registrar usuário');
+      const message = extractErrorMessage(error, 'Erro ao registrar usuário');
+      console.error('Erro no registro:', message);
+      throw new Error(message);
     }
   },
 
   loginUser: async (email, password) => {
     try {
-      const response = await api.post('/auth/login', { email, password });
+      const response = await api.post(
+        '/auth/login',
+        { email, password },
+        { _skipAuth: true }
+      );
+      const { user, accessToken, refreshToken } = response.data;
+      if (accessToken && refreshToken) {
+        await saveTokens({ accessToken, refreshToken });
+      }
+      return user;
+    } catch (error) {
+      const message = extractErrorMessage(error, 'Credenciais inválidas');
+      console.error('Erro no login:', message);
+      throw new Error(message);
+    }
+  },
+
+  getCurrentUser: async () => {
+    try {
+      const response = await api.get('/auth/me');
       return response.data.user;
     } catch (error) {
-      console.error('Erro no login:', error.response?.data || error.message);
-      throw new Error(error.response?.data?.message || 'Credenciais inválidas');
+      throw new Error(extractErrorMessage(error, 'Sessão inválida'));
+    }
+  },
+
+  logout: async () => {
+    try {
+      const refreshToken = await getRefreshToken();
+      if (refreshToken) {
+        await api.post('/auth/logout', { refreshToken }, { _skipAuth: true });
+      }
+    } catch (_) {
+      // Mesmo sem conexão, remove os tokens localmente
+    } finally {
+      await clearTokens();
     }
   },
 
   forgotPassword: async (email) => {
     try {
-      const response = await api.post('/auth/forgot-password', { email });
+      const response = await api.post(
+        '/auth/forgot-password',
+        { email },
+        { _skipAuth: true }
+      );
       return response.data;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao solicitar redefinição');
+      throw new Error(extractErrorMessage(error, 'Erro ao solicitar redefinição'));
     }
   },
 
   resetPassword: async ({ email, code, newPassword }) => {
     try {
-      const response = await api.post('/auth/reset-password', { email, code, newPassword });
+      const response = await api.post(
+        '/auth/reset-password',
+        { email, code, newPassword },
+        { _skipAuth: true }
+      );
       return response.data;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao redefinir senha');
+      throw new Error(extractErrorMessage(error, 'Erro ao redefinir senha'));
     }
   },
 
@@ -71,28 +121,41 @@ export const authService = {
         currentPassword,
         newPassword,
       });
+      const { accessToken, refreshToken } = response.data || {};
+      if (accessToken && refreshToken) {
+        await saveTokens({ accessToken, refreshToken });
+      }
       return response.data;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Não foi possível alterar a senha');
+      throw new Error(extractErrorMessage(error, 'Não foi possível alterar a senha'));
     }
-},
+  },
 
   verifyResetCode: async ({ email, code }) => {
     try {
-      const response = await api.post('/auth/verify-reset-code', { email, code });
+      const response = await api.post(
+        '/auth/verify-reset-code',
+        { email, code },
+        { _skipAuth: true }
+      );
       return response.data;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao verificar código');
+      throw new Error(extractErrorMessage(error, 'Erro ao verificar código'));
     }
   },
 
   checkNickname: async (nickname) => {
     try {
-      const response = await api.post('/auth/check-nickname', { nickname });
+      const response = await api.post(
+        '/auth/check-nickname',
+        { nickname },
+        { _skipAuth: true }
+      );
       return response.data;
     } catch (error) {
-      console.error('Erro ao verificar apelido:', error.response?.data || error.message);
-      throw new Error(error.response?.data?.message || 'Erro ao verificar apelido');
+      const message = extractErrorMessage(error, 'Erro ao verificar apelido');
+      console.error('Erro ao verificar apelido:', message);
+      throw new Error(message);
     }
   },
 
@@ -101,7 +164,7 @@ export const authService = {
       const response = await api.get(`/users/${userId}/profile`);
       return response.data.user;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao carregar perfil');
+      throw new Error(extractErrorMessage(error, 'Erro ao carregar perfil'));
     }
   },
 
@@ -110,7 +173,7 @@ export const authService = {
       const response = await api.put(`/users/${userId}/profile`, profileData);
       return response.data.user;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao atualizar perfil');
+      throw new Error(extractErrorMessage(error, 'Erro ao atualizar perfil'));
     }
   },
 };
@@ -118,20 +181,21 @@ export const authService = {
 export const reportService = {
   createReport: async (reportData) => {
     try {
-      const response = await api.post('/api/reports', reportData);
+      const { userId: _ignoredUserId, ...payload } = reportData || {};
+      const response = await api.post('/api/reports', payload);
       return response.data.report;
     } catch (error) {
-      throw new Error(error.message || 'Erro ao criar denúncia');
+      throw new Error(extractErrorMessage(error, 'Erro ao criar denúncia'));
     }
   },
 
-  updateReport: async (reportId, reportData, userId) => {
+  updateReport: async (reportId, reportData) => {
     try {
-      const payload = { ...reportData, userId };
+      const { userId: _ignoredUserId, ...payload } = reportData || {};
       const response = await api.put(`/api/reports/${reportId}`, payload);
       return response.data.report;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao atualizar denúncia');
+      throw new Error(extractErrorMessage(error, 'Erro ao atualizar denúncia'));
     }
   },
 
@@ -142,11 +206,11 @@ export const reportService = {
       if (filter) params.filter = filter;
       if (status) params.status = status;
       if (searchTerm) params.searchTerm = searchTerm;
-      
+
       const response = await api.get('/api/reports', { params });
       return response.data.reports;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao buscar denúncias');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar denúncias'));
     }
   },
 
@@ -155,7 +219,7 @@ export const reportService = {
       const response = await api.get('/api/reports/popular');
       return response.data.reports;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao buscar denúncias populares');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar denúncias populares'));
     }
   },
 
@@ -164,7 +228,7 @@ export const reportService = {
       const response = await api.get('/api/reports/stats/agency');
       return response.data.stats;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao buscar estatísticas');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar estatísticas'));
     }
   },
 
@@ -173,16 +237,19 @@ export const reportService = {
       const response = await api.get(`/api/reports/${reportId}/agency-notes`);
       return response.data.notes;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao buscar notas');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar notas'));
     }
   },
-  
-  addAgencyNote: async (reportId, userId, content) => {
+
+  addAgencyNote: async (reportId, _userId, content) => {
     try {
-      const response = await api.post(`/api/reports/${reportId}/agency-notes`, { userId, content });
+      const noteContent = content !== undefined ? content : _userId;
+      const response = await api.post(`/api/reports/${reportId}/agency-notes`, {
+        content: noteContent,
+      });
       return response.data.note;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao adicionar nota');
+      throw new Error(extractErrorMessage(error, 'Erro ao adicionar nota'));
     }
   },
 
@@ -191,81 +258,78 @@ export const reportService = {
       const response = await api.get(`/api/reports/${id}`);
       return response.data.report;
     } catch (error) {
-      throw new Error(error.message || 'Erro ao buscar denúncia');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar denúncia'));
     }
   },
 
-  likeReport: async (reportId, userId) => {
+  likeReport: async (reportId) => {
     try {
-      const response = await api.post(`/api/reports/${reportId}/like`, { userId });
+      const response = await api.post(`/api/reports/${reportId}/like`);
       return response.data;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao curtir denúncia');
+      throw new Error(extractErrorMessage(error, 'Erro ao curtir denúncia'));
     }
   },
-  
-  addComment: async (reportId, userId, content, parentId) => {
+
+  addComment: async (reportId, _userId, content, parentId) => {
     try {
       const response = await api.post(`/api/reports/${reportId}/comments`, {
-        userId,
         content,
-        parentId
+        parentId,
       });
       return response.data.comment;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao adicionar comentário');
+      throw new Error(extractErrorMessage(error, 'Erro ao adicionar comentário'));
     }
   },
-  
+
   getComments: async (reportId) => {
     try {
       const response = await api.get(`/api/reports/${reportId}/comments`);
       return response.data.comments;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao buscar comentários');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar comentários'));
     }
   },
-  
-  checkUserLike: async (reportId, userId) => {
+
+  checkUserLike: async (reportId) => {
     try {
-      const response = await api.get(`/api/reports/${reportId}/likes/check`, {
-        params: { userId }
-      });
+      const response = await api.get(`/api/reports/${reportId}/likes/check`);
       return response.data.liked;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao verificar like');
+      throw new Error(extractErrorMessage(error, 'Erro ao verificar like'));
     }
   },
-  
+
   getLikesCount: async (reportId) => {
     try {
       const response = await api.get(`/api/reports/${reportId}/likes/count`);
       return response.data.count;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao contar likes');
+      throw new Error(extractErrorMessage(error, 'Erro ao contar likes'));
     }
   },
 
-  editComment: async (reportId, commentId, userId, content) => {
+  editComment: async (reportId, commentId, _userId, content) => {
     try {
-      const response = await api.put(`/api/reports/${reportId}/comments/${commentId}`, {
-        content,
-        userId
-      });
+      const response = await api.put(
+        `/api/reports/${reportId}/comments/${commentId}`,
+        { content }
+      );
       return response.data.comment;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao editar comentário');
+      throw new Error(extractErrorMessage(error, 'Erro ao editar comentário'));
     }
   },
-  
-  deleteComment: async (reportId, commentId, userId) => {
+
+  deleteComment: async (reportId, commentId) => {
     try {
-      const response = await api.delete(`/api/reports/${reportId}/comments/${commentId}`, {
-        data: { userId }
-      });
+      const response = await api.delete(
+        `/api/reports/${reportId}/comments/${commentId}`
+      );
       return response.data;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao excluir comentário');
+      throw new Error(extractErrorMessage(error, 'Erro ao excluir comentário'));
     }
   },
 
@@ -274,18 +338,16 @@ export const reportService = {
       const response = await api.get(`/users/${userId}/reports`);
       return response.data.reports;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao buscar denúncias do usuário');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar denúncias do usuário'));
     }
   },
 
-  deleteReport: async (reportId, userId) => {
+  deleteReport: async (reportId) => {
     try {
-      const response = await api.delete(`/api/reports/${reportId}`, {
-        data: { userId }
-      });
+      const response = await api.delete(`/api/reports/${reportId}`);
       return response.data;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao excluir denúncia');
+      throw new Error(extractErrorMessage(error, 'Erro ao excluir denúncia'));
     }
   },
 
@@ -294,7 +356,7 @@ export const reportService = {
       const response = await api.get(`/users/${userId}/stats`);
       return response.data.stats;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao buscar estatísticas');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar estatísticas'));
     }
   },
 
@@ -303,16 +365,16 @@ export const reportService = {
       const response = await api.get(`/users/${userId}/achievements`);
       return response.data.achievements;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao buscar conquistas');
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar conquistas'));
     }
   },
 
-  updateReportStatus: async (reportId, status, agencyId) => {
+  updateReportStatus: async (reportId, status) => {
     try {
-      const response = await api.put(`/api/reports/${reportId}/status`, { status, agencyId });
+      const response = await api.put(`/api/reports/${reportId}/status`, { status });
       return response.data.report;
     } catch (error) {
-      throw new Error(error.response?.data?.message || 'Erro ao atualizar status');
+      throw new Error(extractErrorMessage(error, 'Erro ao atualizar status'));
     }
   },
 };
