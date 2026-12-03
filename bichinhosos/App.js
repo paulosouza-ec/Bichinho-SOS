@@ -161,8 +161,8 @@ export default function App() {
         {/* Telas de Autenticação */}
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }}/>
         <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }}/>
-        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} options={{ title: 'Esqueci a Senha' }} />
-        <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} options={{ title: 'Redefinir Senha' }} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} options={{ headerShown: false }} />
 
         {/* Estrutura principal do app para usuários comuns */}
         <Stack.Screen
