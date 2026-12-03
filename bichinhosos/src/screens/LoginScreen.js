@@ -1,44 +1,45 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
   Image,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   ScrollView,
-  Alert
+  Alert,
 } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authService } from '../services/database';
-import { FontAwesome as Icon } from '@expo/vector-icons';
 
 const LoginScreen = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState(null);
 
   const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert('Erro', 'Por favor, preencha todos os campos.');
       return;
     }
-  
+
     setLoading(true);
     try {
       const user = await authService.loginUser(email, password);
       if (user) {
-        // Lógica de Redirecionamento
         if (user.user_type === 'agency') {
-          navigation.replace('AgencyHome', { user: user });
+          navigation.replace('AgencyHome', { user });
         } else {
-          navigation.replace('AppPrincipal', { user: user });
+          navigation.replace('AppPrincipal', { user });
         }
       } else {
-        // A API já deve retornar um erro 401, que será pego no catch
         Alert.alert('Erro', 'Credenciais inválidas.');
       }
     } catch (error) {
@@ -53,73 +54,122 @@ const LoginScreen = ({ navigation }) => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContainer,
+          {
+            paddingTop: Math.max(insets.top, 20) + 12,
+            paddingBottom: Math.max(insets.bottom, 20) + 12,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
-          <Image
-            source={require('../assets/pawprint.png')}
-            style={styles.logo}
-          />
-          <Text style={styles.appTitle}>BichinhoSOS</Text>
+          <View style={styles.logoBadge}>
+            <Image
+              source={require('../assets/pawprint.png')}
+              style={styles.logo}
+            />
+          </View>
+          <Text style={styles.appTitle}>Bichinho-SOS</Text>
           <Text style={styles.appSubtitle}>Protegendo os animais juntos</Text>
         </View>
 
         <View style={styles.formContainer}>
           <Text style={styles.welcomeText}>Bem-vindo de volta!</Text>
-          
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Email</Text>
-            <View style={styles.inputContainer}>
+          <Text style={styles.welcomeSubtext}>Entre na sua conta para continuar</Text>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>E-mail</Text>
+            <View
+              style={[
+                styles.inputContainer,
+                focusedField === 'email' && styles.inputContainerFocused,
+              ]}
+            >
+              <MaterialIcons
+                name="email"
+                size={20}
+                color={focusedField === 'email' ? '#27ae60' : '#7f8c8d'}
+                style={styles.inputIcon}
+              />
               <TextInput
                 style={styles.input}
                 placeholder="seu@email.com"
-                placeholderTextColor="#999"
+                placeholderTextColor="#95a5a6"
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                onFocus={() => setFocusedField('email')}
+                onBlur={() => setFocusedField(null)}
               />
             </View>
           </View>
 
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Senha</Text>
-            <View style={styles.inputContainer}>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Senha</Text>
+            <View
+              style={[
+                styles.inputContainer,
+                focusedField === 'password' && styles.inputContainerFocused,
+              ]}
+            >
+              <MaterialIcons
+                name="lock-outline"
+                size={20}
+                color={focusedField === 'password' ? '#27ae60' : '#7f8c8d'}
+                style={styles.inputIcon}
+              />
               <TextInput
                 style={styles.input}
                 placeholder="••••••••"
-                placeholderTextColor="#999"
+                placeholderTextColor="#95a5a6"
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
+                onFocus={() => setFocusedField('password')}
+                onBlur={() => setFocusedField(null)}
               />
-              <TouchableOpacity 
-                style={styles.eyeIcon} 
+              <TouchableOpacity
+                style={styles.eyeIcon}
                 onPress={() => setShowPassword(!showPassword)}
               >
-                <Icon 
-                  name={showPassword ? 'eye-slash' : 'eye'} 
-                  size={20} 
-                  color="#999" 
+                <MaterialIcons
+                  name={showPassword ? 'visibility-off' : 'visibility'}
+                  size={20}
+                  color="#7f8c8d"
                 />
               </TouchableOpacity>
             </View>
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={styles.forgotPassword}
-              onPress={() => navigation.navigate('ForgotPassword')} // Navega para a nova tela
+              onPress={() => navigation.navigate('ForgotPassword')}
             >
               <Text style={styles.forgotPasswordText}>Esqueceu sua senha?</Text>
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity 
-            style={styles.loginButton}
+          <TouchableOpacity
+            style={[styles.loginButton, loading && styles.disabledButton]}
             onPress={handleLogin}
             disabled={loading}
+            activeOpacity={0.85}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.loginButtonText}>Entrar</Text>
+              <>
+                <MaterialIcons
+                  name="login"
+                  size={20}
+                  color="#fff"
+                  style={styles.buttonIcon}
+                />
+                <Text style={styles.loginButtonText}>Entrar</Text>
+              </>
             )}
           </TouchableOpacity>
 
@@ -129,9 +179,10 @@ const LoginScreen = ({ navigation }) => {
             <View style={styles.dividerLine} />
           </View>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.registerButton}
             onPress={() => navigation.navigate('Register')}
+            activeOpacity={0.85}
           >
             <Text style={styles.registerButtonText}>Criar uma conta</Text>
           </TouchableOpacity>
@@ -149,125 +200,158 @@ const styles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
+    paddingHorizontal: 20,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 40,
-    paddingTop: 20,
+    marginBottom: 28,
+  },
+  logoBadge: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: '#eafaf1',
+    borderWidth: 2,
+    borderColor: '#a5d6a7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
   },
   logo: {
-    width: 80,
-    height: 80,
-    marginBottom: 15,
+    width: 58,
+    height: 58,
   },
   appTitle: {
     fontSize: 28,
     fontWeight: 'bold',
     color: '#2c3e50',
-    marginBottom: 5,
+    marginBottom: 4,
   },
   appSubtitle: {
-    fontSize: 16,
+    fontSize: 15,
     color: '#7f8c8d',
   },
   formContainer: {
     backgroundColor: '#fff',
-    marginHorizontal: 25,
-    padding: 25,
-    borderRadius: 15,
+    padding: 20,
+    borderRadius: 12,
+    elevation: 2,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
   },
   welcomeText: {
     fontSize: 20,
-    fontWeight: '600',
+    fontWeight: 'bold',
     color: '#2c3e50',
-    marginBottom: 25,
     textAlign: 'center',
   },
-  inputWrapper: {
-    marginBottom: 20,
+  welcomeSubtext: {
+    fontSize: 13,
+    color: '#7f8c8d',
+    textAlign: 'center',
+    marginTop: 4,
+    marginBottom: 22,
   },
-  inputLabel: {
-    color: '#2c3e50',
-    marginBottom: 8,
-    fontWeight: '500',
+  fieldGroup: {
+    marginBottom: 16,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#34495e',
+    marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#dfe6e9',
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#f0f2f5',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  inputContainerFocused: {
+    borderColor: '#27ae60',
+    backgroundColor: '#fff',
+  },
+  inputIcon: {
+    marginRight: 10,
   },
   input: {
     flex: 1,
-    height: 50,
+    minHeight: 46,
     color: '#2c3e50',
-    fontSize: 16,
+    fontSize: 15,
+    paddingVertical: 10,
   },
   eyeIcon: {
-    padding: 10,
+    padding: 6,
   },
   forgotPassword: {
     alignSelf: 'flex-end',
     marginTop: 8,
   },
   forgotPasswordText: {
-    color: '#3498db',
-    fontSize: 14,
+    color: '#27ae60',
+    fontSize: 13,
+    fontWeight: '600',
   },
   loginButton: {
     backgroundColor: '#27ae60',
-    borderRadius: 10,
-    height: 50,
+    borderRadius: 12,
+    height: 52,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10,
-    shadowColor: '#27ae60',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 3,
+    marginTop: 6,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+  },
+  disabledButton: {
+    backgroundColor: '#a5d6a7',
+  },
+  buttonIcon: {
+    marginRight: 8,
   },
   loginButtonText: {
     color: '#fff',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 20,
+    marginVertical: 18,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#dfe6e9',
+    backgroundColor: '#e0e0e0',
   },
   dividerText: {
-    width: 40,
+    width: 36,
     textAlign: 'center',
     color: '#7f8c8d',
-    fontSize: 14,
+    fontSize: 13,
   },
   registerButton: {
-    borderWidth: 1,
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
     borderColor: '#27ae60',
-    borderRadius: 10,
+    borderRadius: 12,
     height: 50,
     justifyContent: 'center',
     alignItems: 'center',
   },
   registerButtonText: {
     color: '#27ae60',
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: 'bold',
   },
 });
 

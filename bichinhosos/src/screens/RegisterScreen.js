@@ -1,32 +1,69 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
   Image,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   ScrollView,
-  Alert
+  Alert,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { MaterialIcons, FontAwesome } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authService } from '../services/database';
 
 const DEFAULT_PROFILE_IMAGE = { uri: 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png' };
 
+const FormField = ({
+  label,
+  icon,
+  fieldKey,
+  focusedField,
+  setFocusedField,
+  rightElement,
+  ...inputProps
+}) => {
+  const isFocused = focusedField === fieldKey;
+
+  return (
+    <View style={styles.fieldGroup}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={[styles.inputContainer, isFocused && styles.inputContainerFocused]}>
+        <MaterialIcons
+          name={icon}
+          size={20}
+          color={isFocused ? '#27ae60' : '#7f8c8d'}
+          style={styles.inputIcon}
+        />
+        <TextInput
+          style={styles.input}
+          placeholderTextColor="#95a5a6"
+          onFocus={() => setFocusedField(fieldKey)}
+          onBlur={() => setFocusedField(null)}
+          {...inputProps}
+        />
+        {rightElement}
+      </View>
+    </View>
+  );
+};
+
 const RegisterScreen = ({ navigation }) => {
-  // Estados comuns
+  const insets = useSafeAreaInsets();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [profilePic, setProfilePic] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [userType, setUserType] = useState('common'); // 'common' ou 'agency'
+  const [userType, setUserType] = useState('common');
+  const [focusedField, setFocusedField] = useState(null);
 
   // Estados para usuário 'common'
   const [name, setName] = useState('');
@@ -36,7 +73,6 @@ const RegisterScreen = ({ navigation }) => {
   const [organizationName, setOrganizationName] = useState('');
   const [cnpj, setCnpj] = useState('');
   const [address, setAddress] = useState('');
-
 
   const pickImage = async () => {
     try {
@@ -63,261 +99,276 @@ const RegisterScreen = ({ navigation }) => {
   };
 
   const handleRegister = async () => {
-    // Validação de campos comuns
     if (!email || !password || !phone) {
-        Alert.alert('Erro', 'Por favor, preencha os campos de email, senha e telefone.');
-        return;
+      Alert.alert('Erro', 'Por favor, preencha os campos de email, senha e telefone.');
+      return;
     }
 
     setLoading(true);
 
     try {
-        let registrationData;
+      let registrationData;
 
-        // Monta o payload de acordo com o tipo de usuário
-        if (userType === 'common') {
-            if (!name || !nickname) {
-                Alert.alert('Erro', 'Por favor, preencha seu nome completo e apelido.');
-                setLoading(false);
-                return;
-            }
-            if (nickname.length < 3) {
-                Alert.alert('Erro', 'O apelido deve ter pelo menos 3 caracteres.');
-                setLoading(false);
-                return;
-            }
-            
-            const nicknameResponse = await authService.checkNickname(nickname);
-            if (!nicknameResponse.available) {
-                Alert.alert('Erro', 'Este apelido já está em uso. Por favor, escolha outro.');
-                setLoading(false);
-                return;
-            }
-
-            registrationData = {
-                name,
-                nickname,
-                email,
-                password,
-                phone,
-                profile_pic: profilePic,
-                user_type: 'common',
-            };
-        } else { // agency
-            if (!organizationName || !cnpj || !address) {
-                Alert.alert('Erro', 'Por favor, preencha o nome da organização, CNPJ e endereço.');
-                setLoading(false);
-                return;
-            }
-            
-            registrationData = {
-                organization_name: organizationName,
-                cnpj,
-                address,
-                email,
-                password,
-                phone,
-                profile_pic: profilePic,
-                user_type: 'agency',
-            };
+      if (userType === 'common') {
+        if (!name || !nickname) {
+          Alert.alert('Erro', 'Por favor, preencha seu nome completo e apelido.');
+          setLoading(false);
+          return;
+        }
+        if (nickname.length < 3) {
+          Alert.alert('Erro', 'O apelido deve ter pelo menos 3 caracteres.');
+          setLoading(false);
+          return;
         }
 
-        await authService.registerUser(registrationData);
-      
-        Alert.alert('Sucesso', 'Cadastro realizado com sucesso!', [
-            { text: 'OK', onPress: () => navigation.navigate('Login') }
-        ]);
-      
-    } catch (error) {
-        console.error('Erro no cadastro:', error);
-        Alert.alert('Erro', error.message || 'Falha ao cadastrar usuário.');
-    } finally {
-        setLoading(false);
-    }
-  };
+        const nicknameResponse = await authService.checkNickname(nickname);
+        if (!nicknameResponse.available) {
+          Alert.alert('Erro', 'Este apelido já está em uso. Por favor, escolha outro.');
+          setLoading(false);
+          return;
+        }
 
-  // Componente para renderizar os campos de acordo com o userType
-  const renderFormFields = () => {
-    if (userType === 'common') {
-      return (
-        <>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Nome completo</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="Digite seu nome completo"
-                placeholderTextColor="#999"
-                value={name}
-                onChangeText={setName}
-              />
-            </View>
-          </View>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Apelido</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="Escolha um nome de usuário"
-                placeholderTextColor="#999"
-                value={nickname}
-                onChangeText={setNickname}
-                autoCapitalize="none"
-              />
-            </View>
-          </View>
-        </>
-      );
-    } else { // agency
-      return (
-        <>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Nome da Organização/ONG</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="Nome oficial da entidade"
-                placeholderTextColor="#999"
-                value={organizationName}
-                onChangeText={setOrganizationName}
-              />
-            </View>
-          </View>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>CNPJ</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="XX.XXX.XXX/XXXX-XX"
-                placeholderTextColor="#999"
-                value={cnpj}
-                onChangeText={setCnpj}
-                keyboardType="number-pad"
-              />
-            </View>
-          </View>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Endereço</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="Endereço completo da sede"
-                placeholderTextColor="#999"
-                value={address}
-                onChangeText={setAddress}
-              />
-            </View>
-          </View>
-        </>
-      );
+        registrationData = {
+          name,
+          nickname,
+          email,
+          password,
+          phone,
+          profile_pic: profilePic,
+          user_type: 'common',
+        };
+      } else {
+        if (!organizationName || !cnpj || !address) {
+          Alert.alert('Erro', 'Por favor, preencha o nome da organização, CNPJ e endereço.');
+          setLoading(false);
+          return;
+        }
+
+        registrationData = {
+          organization_name: organizationName,
+          cnpj,
+          address,
+          email,
+          password,
+          phone,
+          profile_pic: profilePic,
+          user_type: 'agency',
+        };
+      }
+
+      await authService.registerUser(registrationData);
+
+      Alert.alert('Sucesso', 'Cadastro realizado com sucesso!', [
+        { text: 'OK', onPress: () => navigation.navigate('Login') },
+      ]);
+    } catch (error) {
+      console.error('Erro no cadastro:', error);
+      Alert.alert('Erro', error.message || 'Falha ao cadastrar usuário.');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Image
-            source={require('../assets/pawprint.png')}
-            style={styles.logo}
-          />
-          <Text style={styles.appTitle}>Bichinho-SOS</Text>
-          <Text style={styles.appSubtitle}>Protegendo os animais juntos</Text>
+    <View style={styles.container}>
+      <View style={[styles.topHeader, { paddingTop: insets.top + 10 }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <MaterialIcons name="arrow-back" size={22} color="#2c3e50" />
+        </TouchableOpacity>
+        <View style={styles.topHeaderText}>
+          <Text style={styles.topHeaderSubtitle}>Bichinho-SOS</Text>
+          <Text style={styles.topHeaderTitle}>Criar Conta</Text>
         </View>
+        <View style={styles.headerSpacer} />
+      </View>
 
-        <View style={styles.formContainer}>
-          <Text style={styles.welcomeText}>Crie sua conta</Text>
-          
-          <View style={styles.userTypeContainer}>
-            <Text style={styles.inputLabel}>Eu sou:</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.flexContainer}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContainer,
+            { paddingBottom: Math.max(insets.bottom, 20) + 16 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Card de tipo de conta e foto */}
+          <View style={styles.card}>
+            <Text style={styles.cardSectionTitle}>Perfil da conta</Text>
+
             <View style={styles.userTypeButtons}>
               <TouchableOpacity
                 style={[styles.userTypeButton, userType === 'common' && styles.userTypeButtonActive]}
                 onPress={() => setUserType('common')}
+                activeOpacity={0.85}
               >
-                <Text style={[styles.userTypeButtonText, userType === 'common' && styles.userTypeButtonTextActive]}>
+                <MaterialIcons
+                  name="person"
+                  size={18}
+                  color={userType === 'common' ? '#fff' : '#2c3e50'}
+                  style={styles.userTypeIcon}
+                />
+                <Text
+                  style={[
+                    styles.userTypeButtonText,
+                    userType === 'common' && styles.userTypeButtonTextActive,
+                  ]}
+                >
                   Cidadão
                 </Text>
               </TouchableOpacity>
+
               <TouchableOpacity
                 style={[styles.userTypeButton, userType === 'agency' && styles.userTypeButtonActive]}
                 onPress={() => setUserType('agency')}
+                activeOpacity={0.85}
               >
-                <Text style={[styles.userTypeButtonText, userType === 'agency' && styles.userTypeButtonTextActive]}>
-                  Órgão/ONG
+                <MaterialIcons
+                  name="security"
+                  size={18}
+                  color={userType === 'agency' ? '#fff' : '#2c3e50'}
+                  style={styles.userTypeIcon}
+                />
+                <Text
+                  style={[
+                    styles.userTypeButtonText,
+                    userType === 'agency' && styles.userTypeButtonTextActive,
+                  ]}
+                >
+                  Órgão / ONG
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
-          
-          <View style={styles.profilePicContainer}>
-            <TouchableOpacity onPress={pickImage}>
-              <Image
-                source={profilePic ? { uri: profilePic } : DEFAULT_PROFILE_IMAGE}
-                style={styles.profilePic}
-              />
-              <View style={styles.cameraIcon}>
-                <MaterialIcons name="camera-alt" size={16} color="#fff" />
-              </View>
-            </TouchableOpacity>
-            <Text style={styles.profilePicText}>
-              {profilePic ? 'Alterar foto' : 'Adicionar foto (opcional)'}
-            </Text>
-          </View>
 
-          {/* CAMPOS RENDERIZADOS CONDICIONALMENTE */}
-          {renderFormFields()}
-
-          {/* CAMPOS COMUNS */}
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Email</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="seu@email.com"
-                placeholderTextColor="#999"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
-          </View>
-
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Senha</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="••••••••"
-                placeholderTextColor="#999"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPassword}
-              />
-              <TouchableOpacity 
-                style={styles.eyeIcon} 
-                onPress={() => setShowPassword(!showPassword)}
-              >
-                <FontAwesome 
-                  name={showPassword ? 'eye-slash' : 'eye'} 
-                  size={20} 
-                  color="#999" 
+            <View style={styles.profilePicContainer}>
+              <TouchableOpacity onPress={pickImage} activeOpacity={0.8}>
+                <Image
+                  source={profilePic ? { uri: profilePic } : DEFAULT_PROFILE_IMAGE}
+                  style={styles.profilePic}
                 />
+                <View style={styles.cameraIcon}>
+                  <MaterialIcons name="camera-alt" size={16} color="#fff" />
+                </View>
               </TouchableOpacity>
+              <Text style={styles.profilePicText}>
+                {profilePic ? 'Alterar foto de perfil' : 'Adicionar foto (opcional)'}
+              </Text>
             </View>
           </View>
 
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputLabel}>Telefone</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
+          {/* Card de dados */}
+          <View style={styles.card}>
+            <Text style={styles.cardSectionTitle}>
+              {userType === 'common' ? 'Seus dados' : 'Dados da organização'}
+            </Text>
+
+            {userType === 'common' ? (
+              <>
+                <FormField
+                  label="Nome completo *"
+                  icon="person-outline"
+                  fieldKey="name"
+                  focusedField={focusedField}
+                  setFocusedField={setFocusedField}
+                  placeholder="Digite seu nome completo"
+                  value={name}
+                  onChangeText={setName}
+                />
+                <FormField
+                  label="Apelido *"
+                  icon="alternate-email"
+                  fieldKey="nickname"
+                  focusedField={focusedField}
+                  setFocusedField={setFocusedField}
+                  placeholder="Escolha um nome de usuário"
+                  value={nickname}
+                  onChangeText={setNickname}
+                  autoCapitalize="none"
+                />
+              </>
+            ) : (
+              <>
+                <FormField
+                  label="Nome da Organização / ONG *"
+                  icon="business"
+                  fieldKey="organizationName"
+                  focusedField={focusedField}
+                  setFocusedField={setFocusedField}
+                  placeholder="Nome oficial da entidade"
+                  value={organizationName}
+                  onChangeText={setOrganizationName}
+                />
+                <FormField
+                  label="CNPJ *"
+                  icon="badge"
+                  fieldKey="cnpj"
+                  focusedField={focusedField}
+                  setFocusedField={setFocusedField}
+                  placeholder="XX.XXX.XXX/XXXX-XX"
+                  value={cnpj}
+                  onChangeText={setCnpj}
+                  keyboardType="number-pad"
+                />
+                <FormField
+                  label="Endereço *"
+                  icon="location-on"
+                  fieldKey="address"
+                  focusedField={focusedField}
+                  setFocusedField={setFocusedField}
+                  placeholder="Endereço completo da sede"
+                  value={address}
+                  onChangeText={setAddress}
+                />
+              </>
+            )}
+
+            <FormField
+              label="E-mail *"
+              icon="email"
+              fieldKey="email"
+              focusedField={focusedField}
+              setFocusedField={setFocusedField}
+              placeholder="seu@email.com"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+
+            <FormField
+              label="Senha *"
+              icon="lock-outline"
+              fieldKey="password"
+              focusedField={focusedField}
+              setFocusedField={setFocusedField}
+              placeholder="••••••••"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+              rightElement={
+                <TouchableOpacity
+                  style={styles.eyeIcon}
+                  onPress={() => setShowPassword(!showPassword)}
+                >
+                  <MaterialIcons
+                    name={showPassword ? 'visibility-off' : 'visibility'}
+                    size={20}
+                    color="#7f8c8d"
+                  />
+                </TouchableOpacity>
+              }
+            />
+
+            <View style={{ marginBottom: 0 }}>
+              <FormField
+                label="Telefone *"
+                icon="phone"
+                fieldKey="phone"
+                focusedField={focusedField}
+                setFocusedField={setFocusedField}
                 placeholder="(00) 00000-0000"
-                placeholderTextColor="#999"
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
@@ -325,16 +376,25 @@ const RegisterScreen = ({ navigation }) => {
               />
             </View>
           </View>
-          
-          <TouchableOpacity 
-            style={styles.registerButton}
+
+          <TouchableOpacity
+            style={[styles.registerButton, loading && styles.disabledButton]}
             onPress={handleRegister}
             disabled={loading}
+            activeOpacity={0.85}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.registerButtonText}>Cadastrar</Text>
+              <>
+                <MaterialIcons
+                  name="person-add"
+                  size={20}
+                  color="#fff"
+                  style={styles.buttonIcon}
+                />
+                <Text style={styles.registerButtonText}>Cadastrar</Text>
+              </>
             )}
           </TouchableOpacity>
 
@@ -344,15 +404,16 @@ const RegisterScreen = ({ navigation }) => {
             <View style={styles.dividerLine} />
           </View>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.loginButton}
             onPress={() => navigation.navigate('Login')}
+            activeOpacity={0.85}
           >
             <Text style={styles.loginButtonText}>Já tem uma conta? Faça login</Text>
           </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 };
 
@@ -361,176 +422,211 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f8f9fa',
   },
-  scrollContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingVertical: 20,
+  flexContainer: {
+    flex: 1,
   },
-  header: {
+  topHeader: {
+    backgroundColor: '#fff',
+    paddingBottom: 15,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 30,
-    paddingTop: 20,
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
-  logo: {
-    width: 80,
-    height: 80,
-    marginBottom: 15,
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f0f2f5',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  appTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#2c3e50',
-    marginBottom: 5,
+  topHeaderText: {
+    flex: 1,
+    marginLeft: 14,
   },
-  appSubtitle: {
-    fontSize: 16,
+  topHeaderSubtitle: {
+    fontSize: 13,
     color: '#7f8c8d',
   },
-  formContainer: {
-    backgroundColor: '#fff',
-    marginHorizontal: 25,
-    padding: 25,
-    borderRadius: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  welcomeText: {
-    fontSize: 20,
-    fontWeight: '600',
+  topHeaderTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
     color: '#2c3e50',
-    marginBottom: 20,
-    textAlign: 'center',
   },
-  userTypeContainer: {
-    marginBottom: 20,
+  headerSpacer: {
+    width: 40,
+  },
+  scrollContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+  },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 15,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+  },
+  cardSectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 14,
   },
   userTypeButtons: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
+    backgroundColor: '#f0f2f5',
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 18,
   },
   userTypeButton: {
     flex: 1,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: '#dfe6e9',
+    flexDirection: 'row',
+    paddingVertical: 10,
     borderRadius: 10,
     alignItems: 'center',
-    marginHorizontal: 5,
+    justifyContent: 'center',
   },
   userTypeButtonActive: {
-    backgroundColor: '#27ae60',
-    borderColor: '#27ae60',
+    backgroundColor: '#2c3e50',
+  },
+  userTypeIcon: {
+    marginRight: 6,
   },
   userTypeButtonText: {
     color: '#2c3e50',
     fontWeight: '600',
+    fontSize: 14,
   },
   userTypeButtonTextActive: {
     color: '#fff',
   },
   profilePicContainer: {
     alignItems: 'center',
-    marginBottom: 20,
   },
   profilePic: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    borderWidth: 2,
-    borderColor: '#dfe6e9',
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    borderWidth: 3,
+    borderColor: '#27ae60',
+    backgroundColor: '#e0e0e0',
   },
   cameraIcon: {
     position: 'absolute',
-    bottom: 5,
-    right: 5,
+    bottom: 0,
+    right: 0,
     backgroundColor: '#27ae60',
-    borderRadius: 15,
-    width: 30,
-    height: 30,
+    borderRadius: 16,
+    width: 32,
+    height: 32,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#fff',
   },
   profilePicText: {
     marginTop: 8,
     color: '#7f8c8d',
-    fontSize: 14,
+    fontSize: 13,
   },
-  inputWrapper: {
-    marginBottom: 15,
+  fieldGroup: {
+    marginBottom: 14,
   },
-  inputLabel: {
-    color: '#2c3e50',
-    marginBottom: 8,
-    fontWeight: '500',
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#34495e',
+    marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#dfe6e9',
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#f0f2f5',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  inputContainerFocused: {
+    borderColor: '#27ae60',
+    backgroundColor: '#fff',
+  },
+  inputIcon: {
+    marginRight: 10,
   },
   input: {
     flex: 1,
-    height: 50,
+    minHeight: 46,
     color: '#2c3e50',
-    fontSize: 16,
+    fontSize: 15,
+    paddingVertical: 10,
   },
   eyeIcon: {
-    padding: 10,
+    padding: 6,
   },
   registerButton: {
     backgroundColor: '#27ae60',
-    borderRadius: 10,
-    height: 50,
+    borderRadius: 12,
+    height: 52,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10,
-    shadowColor: '#27ae60',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 3,
+    marginTop: 4,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+  },
+  disabledButton: {
+    backgroundColor: '#a5d6a7',
+  },
+  buttonIcon: {
+    marginRight: 8,
   },
   registerButtonText: {
     color: '#fff',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 20,
+    marginVertical: 18,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#dfe6e9',
+    backgroundColor: '#e0e0e0',
   },
   dividerText: {
-    width: 40,
+    width: 36,
     textAlign: 'center',
     color: '#7f8c8d',
-    fontSize: 14,
+    fontSize: 13,
   },
   loginButton: {
-    borderWidth: 1,
+    backgroundColor: '#fff',
+    borderWidth: 1.5,
     borderColor: '#27ae60',
-    borderRadius: 10,
+    borderRadius: 12,
     height: 50,
     justifyContent: 'center',
     alignItems: 'center',
   },
   loginButtonText: {
     color: '#27ae60',
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: 'bold',
   },
 });
 

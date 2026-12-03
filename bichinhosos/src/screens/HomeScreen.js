@@ -10,7 +10,7 @@ import {
   Alert,
   Image,
   TextInput,
-  ScrollView 
+  ScrollView,
 } from 'react-native';
 import { reportService } from '../services/database';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -21,11 +21,14 @@ import 'moment/locale/pt-br';
 
 moment.locale('pt-br');
 
+const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png';
+
 const statusMap = {
   pending: { text: 'Pendente', color: '#f39c12' },
   seen: { text: 'Visualizado', color: '#3498db' },
   in_progress: { text: 'Em Andamento', color: '#9b59b6' },
   resolved: { text: 'Resolvido', color: '#2ecc71' },
+  invalid: { text: 'Inválido', color: '#e74c3c' },
 };
 
 const HomeScreen = ({ navigation, route }) => {
@@ -35,9 +38,9 @@ const HomeScreen = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  
-  const [activeFilter, setActiveFilter] = useState({ type: 'all', value: null }); 
-  
+
+  const [activeFilter, setActiveFilter] = useState({ type: 'all', value: null });
+
   const { user } = route.params;
   const insets = useSafeAreaInsets();
 
@@ -60,15 +63,14 @@ const HomeScreen = ({ navigation, route }) => {
       if (searchQuery) {
         params.searchTerm = searchQuery;
       }
-      
+
       const [reportsData, popularData] = await Promise.all([
         reportService.getReports(params),
-        searchQuery ? [] : reportService.getPopularReports() // Não busca populares se estiver pesquisando
+        searchQuery ? [] : reportService.getPopularReports(),
       ]);
-      
+
       setReports(reportsData);
       setPopularReports(popularData);
-
     } catch (error) {
       console.error('Erro ao carregar denúncias:', error);
       Alert.alert('Erro', error.message);
@@ -77,7 +79,7 @@ const HomeScreen = ({ navigation, route }) => {
       setRefreshing(false);
     }
   }, [activeFilter, refreshing, searchQuery, user.id]);
-  
+
   useFocusEffect(
     useCallback(() => {
       loadReports();
@@ -87,11 +89,16 @@ const HomeScreen = ({ navigation, route }) => {
   const handleRefresh = () => {
     setRefreshing(true);
   };
-  
-  // --- FUNÇÃO DE BUSCA ALTERADA ---
-  // A busca agora é acionada ao submeter o texto
+
   const handleSearchSubmit = () => {
-      loadReports();
+    loadReports();
+  };
+
+  const toggleSearch = () => {
+    if (searchVisible && searchQuery) {
+      setSearchQuery('');
+    }
+    setSearchVisible(!searchVisible);
   };
 
   const ReportCard = ({ item, isHorizontal }) => {
@@ -102,39 +109,74 @@ const HomeScreen = ({ navigation, route }) => {
       thumbnailUrl = parts.join('.') + '.jpg';
     }
 
+    const statusInfo = statusMap[item.status] || { text: 'N/A', color: '#7f8c8d' };
+
     return (
       <TouchableOpacity
         style={[styles.reportItem, isHorizontal && styles.horizontalReportItem]}
-        onPress={() => navigation.navigate('ReportDetail', { report: item, user: user })}
+        onPress={() => navigation.navigate('ReportDetail', { report: item, user })}
+        activeOpacity={0.85}
       >
         {thumbnailUrl && (
           <View style={styles.mediaPreview}>
             <Image source={{ uri: thumbnailUrl }} style={styles.previewImage} />
             {item.media_type === 'video' && (
-              <View style={styles.playIconContainer}><MaterialIcons name="play-circle-outline" size={48} color="#fff" /></View>
+              <View style={styles.playIconContainer}>
+                <MaterialIcons name="play-circle-outline" size={48} color="#fff" />
+              </View>
             )}
           </View>
         )}
+
         <View style={styles.reportContent}>
           <View style={styles.reportHeader}>
-            <Text style={styles.reportTitle} numberOfLines={2}>{item.title}</Text>
-            <View style={[styles.statusBadge, { backgroundColor: statusMap[item.status]?.color || '#7f8c8d' }]}>
-              <Text style={styles.statusBadgeText}>{statusMap[item.status]?.text}</Text>
+            <Text style={styles.reportTitle} numberOfLines={2}>
+              {item.title}
+            </Text>
+            <View style={[styles.statusBadge, { backgroundColor: statusInfo.color }]}>
+              <Text style={styles.statusBadgeText}>{statusInfo.text}</Text>
             </View>
           </View>
+
           {item.status === 'in_progress' && item.agency_name && (
             <View style={styles.agencyInfo}>
-              <MaterialIcons name="security" size={14} color="#34495e" />
-              <Text style={styles.agencyNameText}>Caso sendo tratado por: {item.agency_name}</Text>
+              <MaterialIcons name="security" size={14} color="#2c3e50" />
+              <Text style={styles.agencyNameText} numberOfLines={1}>
+                Caso sendo tratado por: {item.agency_name}
+              </Text>
             </View>
           )}
 
-          <Text style={styles.reportDescription} numberOfLines={2}>{item.description}</Text>
+          <Text style={styles.reportDescription} numberOfLines={2}>
+            {item.description}
+          </Text>
+
+          {!!item.location && (
+            <View style={styles.locationRow}>
+              <MaterialIcons name="location-on" size={14} color="#27ae60" />
+              <Text style={styles.locationText} numberOfLines={1}>
+                {item.location}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.reportFooter}>
-            <Text style={styles.reportAuthor}>{item.is_anonymous ? 'Anônimo' : item.user_name || 'Usuário'}</Text>
+            <View style={styles.authorRow}>
+              <MaterialIcons
+                name={item.is_anonymous ? 'visibility-off' : 'person-outline'}
+                size={14}
+                color="#7f8c8d"
+              />
+              <Text style={styles.reportAuthor} numberOfLines={1}>
+                {item.is_anonymous ? 'Anônimo' : item.user_name || 'Usuário'}
+              </Text>
+            </View>
+
             <View style={styles.reportStats}>
-              <MaterialIcons name="comment" size={14} color="#7f8c8d" /><Text style={styles.statText}>{item.comments_count || 0}</Text>
-              <MaterialIcons name="favorite" size={14} color="#7f8c8d" style={{ marginLeft: 8 }} /><Text style={styles.statText}>{item.likes_count || 0}</Text>
+              <MaterialIcons name="comment" size={14} color="#7f8c8d" />
+              <Text style={styles.statText}>{item.comments_count || 0}</Text>
+              <MaterialIcons name="favorite" size={14} color="#7f8c8d" style={{ marginLeft: 10 }} />
+              <Text style={styles.statText}>{item.likes_count || 0}</Text>
             </View>
           </View>
         </View>
@@ -144,73 +186,123 @@ const HomeScreen = ({ navigation, route }) => {
 
   const FilterChips = () => {
     const filters = [
-      { label: 'Todas', type: 'all' },
-      { label: 'Minhas', type: 'my' },
-      { label: 'Anônimas', type: 'anonymous' },
-      { label: 'Resolvidas', type: 'resolved' },
+      { label: 'Todas', type: 'all', icon: 'apps' },
+      { label: 'Minhas', type: 'my', icon: 'person' },
+      { label: 'Anônimas', type: 'anonymous', icon: 'visibility-off' },
+      { label: 'Resolvidas', type: 'resolved', icon: 'check-circle' },
     ];
+
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterContainer}>
-        {filters.map(filter => (
-          <TouchableOpacity
-            key={filter.type}
-            style={[styles.filterChip, activeFilter.type === filter.type && styles.activeFilterChip]}
-            onPress={() => setActiveFilter(filter)}
-          >
-            <Text style={[styles.filterChipText, activeFilter.type === filter.type && styles.activeFilterChipText]}>
-              {filter.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filterContainer}
+      >
+        {filters.map((filter) => {
+          const isActive = activeFilter.type === filter.type;
+          return (
+            <TouchableOpacity
+              key={filter.type}
+              style={[styles.filterChip, isActive && styles.activeFilterChip]}
+              onPress={() => setActiveFilter(filter)}
+              activeOpacity={0.8}
+            >
+              <MaterialIcons
+                name={filter.icon}
+                size={15}
+                color={isActive ? '#fff' : '#2c3e50'}
+                style={styles.filterChipIcon}
+              />
+              <Text style={[styles.filterChipText, isActive && styles.activeFilterChipText]}>
+                {filter.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
     );
   };
 
   return (
     <View style={styles.container}>
-        {/* --- CABEÇALHO TOTALMENTE REDESENHADO --- */}
-        <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-            <View>
-                <Text style={styles.greetingText}>Olá,</Text>
-                <Text style={styles.userNameText}>{user.name || 'Usuário'}</Text>
-            </View>
-            <View style={styles.headerIconsContainer}>
-                <TouchableOpacity onPress={() => setSearchVisible(!searchVisible)} style={styles.iconButton}>
-                    <MaterialIcons name={searchVisible ? "close" : "search"} size={26} color="#2c3e50" />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => navigation.navigate('Profile', { userId: user.id })}>
-                    <Image 
-                        source={{ uri: user.profile_pic || 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png' }}
-                        style={styles.profileImage}
-                    />
-                </TouchableOpacity>
-            </View>
+      {/* Cabeçalho unificado */}
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <View style={styles.headerLeft}>
+          {navigation.openDrawer && (
+            <TouchableOpacity
+              onPress={() => navigation.openDrawer()}
+              style={styles.menuButton}
+              activeOpacity={0.8}
+            >
+              <MaterialIcons name="menu" size={22} color="#2c3e50" />
+            </TouchableOpacity>
+          )}
+          <View style={styles.headerTextWrapper}>
+            <Text style={styles.greetingText}>Olá,</Text>
+            <Text style={styles.userNameText} numberOfLines={1}>
+              {user.name || 'Usuário'}
+            </Text>
+          </View>
         </View>
 
-        {/* --- NOVA BARRA DE BUSCA ANIMADA (APARECE ABAIXO) --- */}
-        {searchVisible && (
-            <View style={styles.searchBarContainer}>
-                <View style={styles.searchInputContainer}>
-                    <MaterialIcons name="search" size={22} color="#888" />
-                    <TextInput
-                        style={styles.searchInput}
-                        placeholder="Buscar por palavra-chave..."
-                        placeholderTextColor="#888"
-                        value={searchQuery}
-                        onChangeText={setSearchQuery}
-                        onSubmitEditing={handleSearchSubmit}
-                        returnKeyType="search"
-                    />
-                </View>
-            </View>
-        )}
+        <View style={styles.headerIconsContainer}>
+          <TouchableOpacity
+            onPress={toggleSearch}
+            style={[styles.iconButton, searchVisible && styles.iconButtonActive]}
+            activeOpacity={0.8}
+          >
+            <MaterialIcons
+              name={searchVisible ? 'close' : 'search'}
+              size={22}
+              color={searchVisible ? '#fff' : '#2c3e50'}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Profile', { userId: user.id })}
+            activeOpacity={0.8}
+          >
+            <Image
+              source={{ uri: user.profile_pic || DEFAULT_AVATAR }}
+              style={styles.profileImage}
+            />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {searchVisible && (
+        <View style={styles.searchBarContainer}>
+          <View style={styles.searchInputContainer}>
+            <MaterialIcons name="search" size={20} color="#27ae60" />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Buscar por palavra-chave..."
+              placeholderTextColor="#95a5a6"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              onSubmitEditing={handleSearchSubmit}
+              returnKeyType="search"
+              autoFocus
+            />
+            {!!searchQuery && (
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <MaterialIcons name="cancel" size={18} color="#95a5a6" />
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      )}
 
       {loading && !refreshing ? (
-        <ActivityIndicator size="large" color="#27ae60" style={{ flex: 1 }} />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#27ae60" />
+        </View>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={['#27ae60']} />}
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 84 }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={['#27ae60']} />
+          }
         >
           {popularReports.length > 0 && !searchQuery && (
             <View>
@@ -219,9 +311,9 @@ const HomeScreen = ({ navigation, route }) => {
                 horizontal
                 data={popularReports}
                 renderItem={({ item }) => <ReportCard item={item} isHorizontal />}
-                keyExtractor={item => item.id.toString()}
+                keyExtractor={(item) => item.id.toString()}
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 10 }}
+                contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 6 }}
               />
             </View>
           )}
@@ -231,21 +323,46 @@ const HomeScreen = ({ navigation, route }) => {
           <Text style={styles.sectionTitle}>
             {searchQuery ? `Resultados para "${searchQuery}"` : 'Denúncias Recentes'}
           </Text>
+
           {reports.length > 0 ? (
             <View style={{ paddingHorizontal: 20 }}>
-              {reports.map(item => <ReportCard key={item.id} item={item} isHorizontal={false} />)}
+              {reports.map((item) => (
+                <ReportCard key={item.id} item={item} isHorizontal={false} />
+              ))}
             </View>
           ) : (
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>Nenhuma denúncia encontrada.</Text>
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconBadge}>
+                <MaterialIcons
+                  name={searchQuery ? 'search-off' : 'pets'}
+                  size={30}
+                  color="#27ae60"
+                />
+              </View>
+              <Text style={styles.emptyTitle}>Nenhuma denúncia encontrada</Text>
+              <Text style={styles.emptyText}>
+                {searchQuery
+                  ? 'Tente buscar com outras palavras-chave.'
+                  : 'Seja o primeiro a registrar uma ocorrência na sua região.'}
+              </Text>
+              {!searchQuery && (
+                <TouchableOpacity
+                  style={styles.emptyActionButton}
+                  onPress={() => navigation.navigate('Report', { user })}
+                >
+                  <MaterialIcons name="add" size={18} color="#fff" style={{ marginRight: 6 }} />
+                  <Text style={styles.emptyActionButtonText}>Nova denúncia</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </ScrollView>
       )}
 
       <TouchableOpacity
-        style={[styles.addButton, { bottom: 20 + insets.bottom }]}
-        onPress={() => navigation.navigate('Report', { user: user })}
+        style={[styles.addButton, { bottom: Math.max(insets.bottom, 12) + 12 }]}
+        onPress={() => navigation.navigate('Report', { user })}
+        activeOpacity={0.85}
       >
         <MaterialIcons name="add" size={28} color="#fff" />
       </TouchableOpacity>
@@ -254,8 +371,15 @@ const HomeScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8f9fa' },
-  // --- ESTILOS DO NOVO HEADER ---
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   header: {
     backgroundColor: '#fff',
     paddingBottom: 15,
@@ -264,10 +388,28 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee'
+    borderBottomColor: '#eee',
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 12,
+  },
+  menuButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f0f2f5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  headerTextWrapper: {
+    flex: 1,
   },
   greetingText: {
-    fontSize: 16,
+    fontSize: 13,
     color: '#7f8c8d',
   },
   userNameText: {
@@ -280,54 +422,65 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconButton: {
-    marginRight: 15,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f0f2f5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  iconButtonActive: {
+    backgroundColor: '#2c3e50',
   },
   profileImage: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     borderWidth: 2,
     borderColor: '#27ae60',
+    backgroundColor: '#e0e0e0',
   },
   searchBarContainer: {
     backgroundColor: '#fff',
-    padding: 10,
+    paddingVertical: 10,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee'
+    borderBottomColor: '#eee',
   },
   searchInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#f0f2f5',
     borderRadius: 12,
-    paddingHorizontal: 15,
+    paddingHorizontal: 14,
   },
   searchInput: {
     flex: 1,
-    height: 45,
+    height: 44,
     marginLeft: 10,
-    fontSize: 16,
-    color: '#333'
+    fontSize: 15,
+    color: '#2c3e50',
   },
-  // --- FIM DOS ESTILOS DO HEADER ---
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#2c3e50',
     marginHorizontal: 20,
     marginTop: 20,
-    marginBottom: 15,
+    marginBottom: 12,
   },
   filterContainer: {
     paddingHorizontal: 20,
-    paddingBottom: 10,
-    marginBottom: 10,
+    paddingTop: 14,
+    paddingBottom: 4,
   },
   filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#fff',
     paddingVertical: 8,
-    paddingHorizontal: 15,
+    paddingHorizontal: 14,
     borderRadius: 20,
     marginRight: 10,
     elevation: 1,
@@ -338,14 +491,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#2c3e50',
     borderColor: '#2c3e50',
   },
-  filterChipText: { color: '#333', fontWeight: '500' },
-  activeFilterChipText: { color: '#fff' },
+  filterChipIcon: {
+    marginRight: 6,
+  },
+  filterChipText: {
+    color: '#2c3e50',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  activeFilterChipText: {
+    color: '#fff',
+  },
   reportItem: {
     backgroundColor: '#fff',
     marginBottom: 15,
     borderRadius: 12,
     elevation: 2,
     overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
   },
   horizontalReportItem: {
     width: 280,
@@ -366,29 +532,66 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.3)',
   },
-  reportContent: { padding: 12 },
-  reportHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
-  reportTitle: { fontSize: 16, fontWeight: 'bold', color: '#2c3e50', flex: 1, marginRight: 8 },
-  statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, alignSelf: 'flex-start' },
-  statusBadgeText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
-  reportDescription: { fontSize: 14, color: '#555', lineHeight: 20, marginBottom: 10 },
+  reportContent: {
+    padding: 14,
+  },
+  reportHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 6,
+  },
+  reportTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    flex: 1,
+    marginRight: 8,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+    alignSelf: 'flex-start',
+  },
+  statusBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  reportDescription: {
+    fontSize: 14,
+    color: '#555',
+    lineHeight: 20,
+    marginBottom: 8,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  locationText: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginLeft: 4,
+    flex: 1,
+  },
   reportFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
     borderTopColor: '#f0f0f0',
-    paddingTop: 8,
-    marginTop: 4,
+    paddingTop: 10,
+    marginTop: 2,
   },
-
   agencyInfo: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#ecf0f1',
     paddingVertical: 5,
     paddingHorizontal: 8,
-    borderRadius: 6,
+    borderRadius: 8,
     marginBottom: 8,
   },
   agencyNameText: {
@@ -396,25 +599,90 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     color: '#34495e',
+    flex: 1,
   },
-
-  reportAuthor: { fontSize: 12, color: '#7f8c8d', fontStyle: 'italic' },
-  reportStats: { flexDirection: 'row', alignItems: 'center' },
-  statText: { fontSize: 12, color: '#7f8c8d', marginLeft: 4 },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 10,
+  },
+  reportAuthor: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginLeft: 5,
+  },
+  reportStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statText: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginLeft: 4,
+  },
   addButton: {
     position: 'absolute',
-    right: 25,
-    bottom: 30,
+    right: 22,
     backgroundColor: '#27ae60',
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.22,
+    shadowRadius: 4,
   },
-  emptyContainer: { alignItems: 'center', padding: 40 },
-  emptyText: { color: '#888', fontSize: 16, textAlign: 'center' },
+  emptyCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    marginHorizontal: 20,
+    padding: 28,
+    alignItems: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+  },
+  emptyIconBadge: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#eafaf1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 4,
+  },
+  emptyText: {
+    color: '#7f8c8d',
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  emptyActionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#27ae60',
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+    marginTop: 16,
+  },
+  emptyActionButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
 });
 
 export default HomeScreen;
