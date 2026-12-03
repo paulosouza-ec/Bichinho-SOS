@@ -15,13 +15,30 @@ import {
   Dimensions
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Video } from 'expo-av';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportService } from '../services/database';
 import api from '../services/api';
 
 const { width } = Dimensions.get('window');
+
+const VideoPreview = ({ uri }) => {
+  const player = useVideoPlayer(uri, (videoPlayer) => {
+    videoPlayer.loop = true;
+    videoPlayer.muted = true;
+    videoPlayer.play();
+  });
+
+  return (
+    <VideoView
+      player={player}
+      style={styles.previewImage}
+      contentFit="cover"
+      nativeControls={false}
+    />
+  );
+};
 
 const ReportScreen = ({ navigation, route }) => {
   const { user, reportToEdit } = route.params;
@@ -53,7 +70,7 @@ const ReportScreen = ({ navigation, route }) => {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.All,
+      mediaTypes: ['images', 'videos'],
       allowsEditing: true,
       aspect: [16, 9],
       quality: 0.7,
@@ -159,11 +176,7 @@ const ReportScreen = ({ navigation, route }) => {
       {mediaType === 'image' ? (
         <Image source={{ uri: previewUri }} style={styles.previewImage} />
       ) : (
-        <Video
-          source={{ uri: previewUri }}
-          rate={1.0} volume={1.0} isMuted={true} resizeMode="cover"
-          shouldPlay isLooping style={styles.previewImage}
-        />
+        <VideoPreview uri={previewUri} />
       )}
       {uploading && (
         <View style={styles.overlay}>

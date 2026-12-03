@@ -17,11 +17,27 @@ import { MaterialIcons, FontAwesome, Ionicons } from '@expo/vector-icons';
 import { reportService } from '../services/database';
 import moment from 'moment';
 import 'moment/locale/pt-br';
-import { Video } from 'expo-av';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 moment.locale('pt-br');
+
+const DetailVideoPlayer = ({ uri }) => {
+  const player = useVideoPlayer(uri, (videoPlayer) => {
+    videoPlayer.muted = false;
+    videoPlayer.volume = 1.0;
+  });
+
+  return (
+    <VideoView
+      player={player}
+      style={styles.media}
+      contentFit="contain"
+      nativeControls
+    />
+  );
+};
 
 const statusMap = {
   pending: { text: 'Pendente', color: '#f39c12' },
@@ -441,7 +457,7 @@ const refreshReport = useCallback(async () => {
         {report.photo_uri && (
           <View style={styles.mediaContainer}>
             {report.media_type === 'video' ? (
-              <Video source={{ uri: report.photo_uri }} rate={1.0} volume={1.0} isMuted={false} resizeMode="contain" useNativeControls style={styles.media} />
+              <DetailVideoPlayer uri={report.photo_uri} />
             ) : (
               <Image source={{ uri: report.photo_uri }} style={styles.media} resizeMode="cover" />
             )}

@@ -13,7 +13,7 @@ import {
   Alert
 } from 'react-native';
 import { authService } from '../services/database';
-import Icon from 'react-native-vector-icons/FontAwesome';
+import { FontAwesome as Icon } from '@expo/vector-icons';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');

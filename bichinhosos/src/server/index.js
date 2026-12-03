@@ -1,10 +1,10 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 const express = require('express');
 const { Pool } = require('pg');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const multer = require('multer');
-const path = require('path');
 const bcrypt = require('bcryptjs');
 const { sendResetCodeEmail } = require('./emailService');
 
@@ -15,7 +15,7 @@ const port = process.env.PORT || 3000;
 const pool = new Pool({
   user: process.env.DB_USER,
   host: process.env.DB_HOST,
-  database: 'bichinhosos',
+  database: process.env.DB_NAME || 'bichinhosos',
   password: process.env.DB_PASSWORD,
   port: process.env.DB_PORT || 5432,
 });

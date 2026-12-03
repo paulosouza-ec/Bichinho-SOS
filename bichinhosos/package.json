@@ -6,7 +6,11 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "server": "node src/server/index.js",
+    "db:init": "node src/server/db/init.js",
+    "db:seed": "node src/server/db/seed.js",
+    "db:setup": "node src/server/db/init.js && node src/server/db/seed.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
@@ -22,7 +26,9 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "expo": "^58.1.1",
+    "expo-font": "~58.0.12",
     "expo-image-picker": "~58.0.10",
+    "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-video": "~58.0.14",
     "express": "^5.3.0",
@@ -30,13 +36,13 @@
     "multer": "^2.5.0",
     "nodemailer": "^10.6.3",
     "pg": "^8.23.1",
-    "react": "19.3.1",
+    "react": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-gesture-handler": "^3.5.1",
-    "react-native-reanimated": "^4.8.0",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "^5.11.1",
     "react-native-screens": "^4.30.1",
-    "react-native-worklets": "^0.14.0"
+    "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2"
