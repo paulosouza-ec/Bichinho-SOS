@@ -29,7 +29,13 @@
         }
       ],
       "expo-secure-store",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Permitir que o Bichinho SOS acesse sua localização para marcar e visualizar denúncias no mapa."
+        }
+      ]
     ]
   }
 }

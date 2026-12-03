@@ -90,20 +90,22 @@ async function seedDatabase() {
     const agencyId = agencyResult.rows[0].id;
 
     const report1 = await client.query(
-      `INSERT INTO reports (user_id, title, description, location, is_anonymous, category, urgency, status)
-       VALUES ($1, $2, $3, $4, false, 'abandoned', 'medium', 'pending')
+      `INSERT INTO reports (user_id, author_user_id, title, description, location, latitude, longitude, is_anonymous, category, urgency, status)
+       VALUES ($1, $1, $2, $3, $4, $5, $6, false, 'abandoned', 'medium', 'pending')
        RETURNING id`,
       [
         mariaId,
         'Cachorro abandonado próximo à praça central',
         'Cão de porte médio, aparenta estar com fome e assustado próximo ao coreto da praça.',
         'Praça Central, próximo ao coreto',
+        -23.55052,
+        -46.633308,
       ]
     );
 
     const report2 = await client.query(
-      `INSERT INTO reports (user_id, assigned_agency_id, title, description, location, is_anonymous, category, urgency, status)
-       VALUES ($1, $2, $3, $4, $5, false, 'puppies_at_risk', 'high', 'in_progress')
+      `INSERT INTO reports (user_id, author_user_id, assigned_agency_id, title, description, location, latitude, longitude, is_anonymous, category, urgency, status)
+       VALUES ($1, $1, $2, $3, $4, $5, $6, $7, false, 'puppies_at_risk', 'high', 'in_progress')
        RETURNING id`,
       [
         joaoId,
@@ -111,12 +113,14 @@ async function seedDatabase() {
         'Ninhada de gatos em terreno baldio',
         'Quatro filhotes de gato encontrados sem a mãe atrás do mercado municipal.',
         'Rua Sete de Setembro, altura do nº 450',
+        -23.5542,
+        -46.6389,
       ]
     );
 
     const report3 = await client.query(
-      `INSERT INTO reports (user_id, assigned_agency_id, title, description, location, is_anonymous, category, urgency, status)
-       VALUES ($1, $2, $3, $4, $5, false, 'injured', 'high', 'resolved')
+      `INSERT INTO reports (user_id, author_user_id, assigned_agency_id, title, description, location, latitude, longitude, is_anonymous, category, urgency, status)
+       VALUES ($1, $1, $2, $3, $4, $5, $6, $7, false, 'injured', 'high', 'resolved')
        RETURNING id`,
       [
         mariaId,
@@ -124,18 +128,22 @@ async function seedDatabase() {
         'Cachorrinha ferida na avenida principal',
         'Animal com ferimento na pata traseira precisa de atendimento veterinário.',
         'Av. Brasil, 890',
+        -23.5688,
+        -46.6645,
       ]
     );
 
     const report4 = await client.query(
-      `INSERT INTO reports (user_id, author_user_id, title, description, location, is_anonymous, category, urgency, status)
-       VALUES (NULL, $1, $2, $3, $4, true, 'abuse', 'high', 'pending')
+      `INSERT INTO reports (user_id, author_user_id, title, description, location, latitude, longitude, is_anonymous, category, urgency, status)
+       VALUES (NULL, $1, $2, $3, $4, $5, $6, true, 'abuse', 'high', 'pending')
        RETURNING id`,
       [
         joaoId,
         'Suspeita de maus-tratos em residência',
         'Animal mantido em local pequeno sem abrigo contra sol e chuva.',
         'Bairro Jardim América, Rua B, nº 32',
+        -23.5621,
+        -46.6522,
       ]
     );
 

@@ -34,11 +34,7 @@ import EditProfileScreen from './src/screens/EditProfileScreen';
 import AchievementsScreen from './src/screens/AchievementsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import HowToUseScreen from './src/screens/HowToUseScreen';
-
-// --- Telas de Exemplo (Placeholders) ---
-const MapScreen = () => (
-  <View style={styles.placeholderContainer}><Text style={styles.placeholderText}>Tela do Mapa</Text></View>
-);
+import MapScreen from './src/screens/MapScreen';
 
 const styles = StyleSheet.create({
   placeholderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
@@ -86,7 +82,7 @@ function TabNavigator({ route }) {
       })}
     >
       <Tab.Screen name="Feed" component={HomeScreen} initialParams={{ user }} />
-      <Tab.Screen name="Mapa" component={MapScreen} />
+      <Tab.Screen name="Mapa" component={MapScreen} initialParams={{ user }} />
       {/* A tela na aba agora tem um nome único para não conflitar com a do Stack */}
       <Tab.Screen name="PerfilTab" component={ProfileScreen} initialParams={{ userId: user.id }}/>
     </Tab.Navigator>
@@ -372,6 +368,7 @@ export default function App() {
         <Stack.Screen name="Report" component={ReportScreen} options={{ headerShown: false }}/>
         <Stack.Screen name="ReportDetail" component={ReportDetailScreen} options={{ headerShown: false }}/>
         <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }}/>
+        <Stack.Screen name="Map" component={MapScreen} options={{ headerShown: false }}/>
         
         {/* CORREÇÃO: Adicionando a tela de Perfil aqui para que seja alcançável de qualquer lugar */}
         <Stack.Screen 

@@ -76,16 +76,46 @@ const VALID_URGENCIES = new Set(['high', 'medium', 'low']);
 async function ensureReportClassificationColumns(dbPool) {
   await dbPool.query(`
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS author_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS category VARCHAR(50) NOT NULL DEFAULT 'abandoned';
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS urgency VARCHAR(20) NOT NULL DEFAULT 'medium';
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolution_note TEXT;
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolution_photo_uri TEXT;
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
     CREATE INDEX IF NOT EXISTS idx_reports_author_user_id ON reports(author_user_id);
+    CREATE INDEX IF NOT EXISTS idx_reports_coordinates ON reports(latitude, longitude);
     CREATE INDEX IF NOT EXISTS idx_reports_category ON reports(category);
     CREATE INDEX IF NOT EXISTS idx_reports_urgency ON reports(urgency);
     UPDATE reports SET author_user_id = user_id WHERE author_user_id IS NULL AND user_id IS NOT NULL;
   `);
+}
+
+function parseOptionalCoordinates(rawLat, rawLng) {
+  const hasLat = rawLat !== undefined && rawLat !== null && rawLat !== '';
+  const hasLng = rawLng !== undefined && rawLng !== null && rawLng !== '';
+
+  if (!hasLat && !hasLng) {
+    return { provided: false, latitude: null, longitude: null };
+  }
+  if (!hasLat || !hasLng) {
+    return { error: 'Informe latitude e longitude juntas.' };
+  }
+
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return { error: 'Coordenadas geográficas inválidas.' };
+  }
+
+  return { provided: true, latitude: lat, longitude: lng };
 }
 
 function sanitizeReport(report, viewerUserId = null) {
@@ -323,7 +353,7 @@ app.post('/auth/reset-password', async (req, res) => {
 app.get('/api/reports', requireAuth, async (req, res) => {
   try {
     await reportSchemaReady;
-    const { userId, assignedAgencyId, filter, status, category, urgency, searchTerm, sort } = req.query;
+    const { userId, assignedAgencyId, filter, status, category, urgency, searchTerm, sort, hasCoordinates } = req.query;
     let query = `
       SELECT r.*, 
              u.name as user_name,
@@ -384,6 +414,9 @@ app.get('/api/reports', requireAuth, async (req, res) => {
       paramCount++;
       whereClauses.push(`(r.title ILIKE $${paramCount} OR r.description ILIKE $${paramCount})`);
       params.push(`%${searchTerm}%`);
+    }
+    if (hasCoordinates === 'true') {
+      whereClauses.push('r.latitude IS NOT NULL AND r.longitude IS NOT NULL');
     }
 
     if (whereClauses.length > 0) {
@@ -514,6 +547,8 @@ app.post('/api/reports', requireAuth, async (req, res) => {
       title,
       description,
       location,
+      latitude,
+      longitude,
       isAnonymous,
       media_url,
       media_type,
@@ -531,18 +566,25 @@ app.post('/api/reports', requireAuth, async (req, res) => {
       return res.status(400).json({ message: 'Nível de urgência inválido.' });
     }
 
+    const coords = parseOptionalCoordinates(latitude, longitude);
+    if (coords.error) {
+      return res.status(400).json({ message: coords.error });
+    }
+
     const isAnon = Boolean(isAnonymous);
     const publicUserId = isAnon ? null : req.user.id;
     const privateAuthorId = req.user.id;
     const newReport = await pool.query(
-      `INSERT INTO reports (user_id, author_user_id, title, description, location, is_anonymous, photo_uri, media_type, category, urgency, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) RETURNING *`,
+      `INSERT INTO reports (user_id, author_user_id, title, description, location, latitude, longitude, is_anonymous, photo_uri, media_type, category, urgency, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW()) RETURNING *`,
       [
         publicUserId,
         privateAuthorId,
         title,
         description,
         location || null,
+        coords.latitude,
+        coords.longitude,
         isAnon,
         media_url || null,
         media_type || null,
@@ -667,7 +709,7 @@ app.put('/api/reports/:id', requireAuth, async (req, res) => {
   try {
     await reportSchemaReady;
     const { id } = req.params;
-    const { title, description, location, category, urgency } = req.body;
+    const { title, description, location, latitude, longitude, category, urgency } = req.body;
     const userId = req.user.id;
 
     if (category !== undefined && category !== null && !VALID_CATEGORIES.has(category)) {
@@ -675,6 +717,14 @@ app.put('/api/reports/:id', requireAuth, async (req, res) => {
     }
     if (urgency !== undefined && urgency !== null && !VALID_URGENCIES.has(urgency)) {
       return res.status(400).json({ message: 'Nível de urgência inválido.' });
+    }
+
+    const shouldUpdateCoords = latitude !== undefined || longitude !== undefined;
+    const coords = shouldUpdateCoords
+      ? parseOptionalCoordinates(latitude, longitude)
+      : { provided: false, latitude: null, longitude: null };
+    if (coords.error) {
+      return res.status(400).json({ message: coords.error });
     }
 
     const reportCheck = await pool.query('SELECT user_id, author_user_id, created_at FROM reports WHERE id = $1', [id]);
@@ -696,12 +746,24 @@ app.put('/api/reports/:id', requireAuth, async (req, res) => {
        SET title = $1,
            description = $2,
            location = $3,
-           category = COALESCE($4, category),
-           urgency = COALESCE($5, urgency),
+           latitude = CASE WHEN $4 THEN $5 ELSE latitude END,
+           longitude = CASE WHEN $4 THEN $6 ELSE longitude END,
+           category = COALESCE($7, category),
+           urgency = COALESCE($8, urgency),
            updated_at = NOW()
-       WHERE id = $6
+       WHERE id = $9
        RETURNING *`,
-      [title, description, location, category || null, urgency || null, id]
+      [
+        title,
+        description,
+        location,
+        shouldUpdateCoords,
+        coords.latitude,
+        coords.longitude,
+        category || null,
+        urgency || null,
+        id,
+      ]
     );
     res.json({ report: sanitizeReport(updatedReport.rows[0], req.user.id) });
   } catch (error) {

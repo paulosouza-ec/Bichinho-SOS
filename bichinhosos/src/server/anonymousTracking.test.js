@@ -160,6 +160,8 @@ test('Express API preserves anonymity for third parties while enabling owner tra
         title,
         description,
         location,
+        latitude,
+        longitude,
         is_anonymous,
         photo_uri,
         media_type,
@@ -174,6 +176,8 @@ test('Express API preserves anonymity for third parties while enabling owner tra
         title,
         description,
         location,
+        latitude,
+        longitude,
         is_anonymous,
         photo_uri,
         media_type,
@@ -211,12 +215,16 @@ test('Express API preserves anonymity for third parties while enabling owner tra
     }
 
     if (normalized.startsWith('UPDATE reports SET title = $1')) {
-      const [title, description, location, category, urgency, id] = params;
+      const [title, description, location, shouldUpdateCoords, latitude, longitude, category, urgency, id] = params;
       const found = reports.find((r) => r.id === Number(id));
       if (found) {
         found.title = title;
         found.description = description;
         found.location = location;
+        if (shouldUpdateCoords) {
+          found.latitude = latitude;
+          found.longitude = longitude;
+        }
         if (category) found.category = category;
         if (urgency) found.urgency = urgency;
       }
@@ -386,19 +394,37 @@ test('Express API preserves anonymity for third parties while enabling owner tra
   }
 
   try {
-    // 1. Maria creates an anonymous report
+    // 0. Invalid coordinates are rejected with 400
+    const badCoordsRes = await request('/api/reports', {
+      method: 'POST',
+      userId: 1,
+      body: {
+        title: 'Teste',
+        description: 'Coords inválidas',
+        latitude: 200,
+        longitude: -46.63,
+      },
+    });
+    assert.equal(badCoordsRes.status, 400);
+
+    // 1. Maria creates an anonymous report with coordinates
     const createRes = await request('/api/reports', {
       method: 'POST',
       userId: 1,
       body: {
         title: 'Gato ferido',
         description: 'Precisa de resgate urgente',
+        location: 'Praça da Sé',
+        latitude: -23.55052,
+        longitude: -46.633308,
         isAnonymous: true,
         category: 'injured',
         urgency: 'high',
       },
     });
     assert.equal(createRes.status, 201);
+    assert.equal(createRes.data.report.latitude, -23.55052);
+    assert.equal(createRes.data.report.longitude, -46.633308);
     assert.equal(createRes.data.report.is_anonymous, true);
     assert.equal(createRes.data.report.user_id, null);
     assert.equal(createRes.data.report.is_owner, true);
@@ -496,9 +522,17 @@ test('Express API preserves anonymity for third parties while enabling owner tra
     const ownerEdit = await request('/api/reports/1', {
       method: 'PUT',
       userId: 1,
-      body: { title: 'Gato ferido (atualizado)', description: 'Perto da esquina', location: 'Rua A' },
+      body: {
+        title: 'Gato ferido (atualizado)',
+        description: 'Perto da esquina',
+        location: 'Rua A',
+        latitude: -23.551,
+        longitude: -46.634,
+      },
     });
     assert.equal(ownerEdit.status, 200);
+    assert.equal(ownerEdit.data.report.latitude, -23.551);
+    assert.equal(ownerEdit.data.report.longitude, -46.634);
     assert.equal(ownerEdit.data.report.user_id, null);
     assert.equal(ownerEdit.data.report.is_owner, true);
     assert.equal('author_user_id' in ownerEdit.data.report, false);

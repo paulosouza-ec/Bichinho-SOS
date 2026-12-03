@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS reports (
   title VARCHAR(255) NOT NULL,
   description TEXT NOT NULL,
   location TEXT,
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
   is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
   photo_uri TEXT,
   media_type VARCHAR(20),
@@ -100,6 +102,7 @@ CREATE INDEX IF NOT EXISTS idx_reports_assigned_agency_id ON reports(assigned_ag
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status);
 CREATE INDEX IF NOT EXISTS idx_reports_category ON reports(category);
 CREATE INDEX IF NOT EXISTS idx_reports_urgency ON reports(urgency);
+CREATE INDEX IF NOT EXISTS idx_reports_coordinates ON reports(latitude, longitude);
 CREATE INDEX IF NOT EXISTS idx_reports_created_at ON reports(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_comments_report_id ON comments(report_id);
 CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON comments(parent_id);

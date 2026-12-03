@@ -380,6 +380,12 @@ const AgencyHomeScreen = ({ navigation, route }) => {
           </View>
           <View style={styles.headerIconsContainer}>
               <TouchableOpacity
+                onPress={() => navigation.navigate('Map', { user })}
+                style={styles.iconButton}
+              >
+                  <MaterialIcons name="map" size={25} color="#2c3e50" />
+              </TouchableOpacity>
+              <TouchableOpacity
                 onPress={() => navigation.navigate('Notifications', { user })}
                 style={styles.iconButton}
               >

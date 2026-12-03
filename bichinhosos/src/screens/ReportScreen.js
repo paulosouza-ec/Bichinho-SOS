@@ -12,14 +12,22 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Modal,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reportService } from '../services/database';
 import api from '../services/api';
 import { REPORT_CATEGORIES, REPORT_URGENCIES } from '../constants/reportOptions';
+import LeafletMap from '../components/LeafletMap';
+import {
+  DEFAULT_MAP_CENTER,
+  getCurrentCoordinates,
+  reverseGeocodeAddress,
+} from '../utils/location';
 
 const VideoPreview = ({ uri }) => {
   const player = useVideoPlayer(uri, (videoPlayer) => {
@@ -53,6 +61,20 @@ const ReportScreen = ({ navigation, route }) => {
   const [title, setTitle] = useState(reportToEdit?.title || '');
   const [description, setDescription] = useState(reportToEdit?.description || '');
   const [location, setLocation] = useState(reportToEdit?.location || '');
+  const [latitude, setLatitude] = useState(
+    reportToEdit?.latitude !== null && reportToEdit?.latitude !== undefined
+      ? Number(reportToEdit.latitude)
+      : null
+  );
+  const [longitude, setLongitude] = useState(
+    reportToEdit?.longitude !== null && reportToEdit?.longitude !== undefined
+      ? Number(reportToEdit.longitude)
+      : null
+  );
+  const [locating, setLocating] = useState(false);
+  const [mapPickerVisible, setMapPickerVisible] = useState(false);
+  const [draftCoords, setDraftCoords] = useState(null);
+  const [pickerFocus, setPickerFocus] = useState(null);
   const [category, setCategory] = useState(reportToEdit?.category || '');
   const [urgency, setUrgency] = useState(reportToEdit?.urgency || 'medium');
   const [isAnonymous, setIsAnonymous] = useState(reportToEdit?.is_anonymous || false);
@@ -154,6 +176,8 @@ const ReportScreen = ({ navigation, route }) => {
           title: title.trim(),
           description: description.trim(),
           location: location.trim() || null,
+          latitude,
+          longitude,
           category,
           urgency,
         };
@@ -167,6 +191,8 @@ const ReportScreen = ({ navigation, route }) => {
           title: title.trim(),
           description: description.trim(),
           location: location.trim() || null,
+          latitude,
+          longitude,
           category,
           urgency,
           isAnonymous,
@@ -184,6 +210,84 @@ const ReportScreen = ({ navigation, route }) => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const applyCoordinates = async (coords) => {
+    setLatitude(coords.latitude);
+    setLongitude(coords.longitude);
+    if (!location.trim()) {
+      const address = await reverseGeocodeAddress(coords.latitude, coords.longitude);
+      if (address) setLocation(address);
+    }
+  };
+
+  const handleUseCurrentLocation = async () => {
+    try {
+      setLocating(true);
+      const coords = await getCurrentCoordinates();
+      await applyCoordinates(coords);
+    } catch (error) {
+      Alert.alert('Localização', error.message);
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handleOpenMapPicker = async () => {
+    if (latitude !== null && longitude !== null) {
+      const current = { latitude, longitude };
+      setDraftCoords(current);
+      setPickerFocus({ ...current, zoom: 16, ts: Date.now() });
+      setMapPickerVisible(true);
+      return;
+    }
+
+    setDraftCoords(null);
+    setMapPickerVisible(true);
+
+    try {
+      const { status } = await Location.getForegroundPermissionsAsync();
+      if (status === 'granted') {
+        const pos = await Location.getLastKnownPositionAsync();
+        if (pos?.coords) {
+          setPickerFocus({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            zoom: 15,
+            ts: Date.now(),
+          });
+        }
+      }
+    } catch (_) {
+      // mantém centro padrão se GPS não estiver disponível
+    }
+  };
+
+  const handleCenterPickerOnGps = async () => {
+    try {
+      setLocating(true);
+      const coords = await getCurrentCoordinates();
+      setDraftCoords(coords);
+      setPickerFocus({ ...coords, zoom: 16, ts: Date.now() });
+    } catch (error) {
+      Alert.alert('Localização', error.message);
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handleConfirmMapPicker = async () => {
+    if (!draftCoords) {
+      Alert.alert('Atenção', 'Toque no mapa para marcar o local da ocorrência.');
+      return;
+    }
+    setMapPickerVisible(false);
+    await applyCoordinates(draftCoords);
+  };
+
+  const clearCoordinates = () => {
+    setLatitude(null);
+    setLongitude(null);
   };
 
   const previewUri = media?.uri || mediaUrl;
@@ -462,6 +566,68 @@ const ReportScreen = ({ navigation, route }) => {
                   onBlur={() => setFocusedField(null)}
                 />
               </View>
+
+              <View style={styles.locationActionsRow}>
+                <TouchableOpacity
+                  style={styles.locationActionButton}
+                  onPress={handleUseCurrentLocation}
+                  disabled={locating}
+                  activeOpacity={0.8}
+                >
+                  {locating ? (
+                    <ActivityIndicator size="small" color="#27ae60" />
+                  ) : (
+                    <MaterialIcons name="my-location" size={16} color="#27ae60" />
+                  )}
+                  <Text style={styles.locationActionText}>Usar meu GPS</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.locationActionButton}
+                  onPress={handleOpenMapPicker}
+                  activeOpacity={0.8}
+                >
+                  <MaterialIcons name="add-location-alt" size={16} color="#27ae60" />
+                  <Text style={styles.locationActionText}>
+                    {latitude !== null && longitude !== null ? 'Ajustar no mapa' : 'Marcar no mapa'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {latitude !== null && longitude !== null && (
+                <View style={styles.miniMapBox}>
+                  <LeafletMap
+                    mode="view"
+                    interactive={false}
+                    initialCenter={{ latitude, longitude }}
+                    initialZoom={16}
+                    markers={[
+                      {
+                        id: 'picked-preview',
+                        latitude,
+                        longitude,
+                        color: '#27ae60',
+                        isSelected: true,
+                      },
+                    ]}
+                    focusLocation={{
+                      latitude,
+                      longitude,
+                      zoom: 16,
+                      ts: `${latitude}-${longitude}`,
+                    }}
+                    style={styles.miniMap}
+                  />
+                  <View style={styles.miniMapFooter}>
+                    <Text style={styles.miniMapCoords}>
+                      Pino: {latitude.toFixed(5)}, {longitude.toFixed(5)}
+                    </Text>
+                    <TouchableOpacity onPress={clearCoordinates}>
+                      <Text style={styles.removePinText}>Remover pino</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
             </View>
           </View>
 
@@ -521,6 +687,67 @@ const ReportScreen = ({ navigation, route }) => {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      <Modal
+        visible={mapPickerVisible}
+        animationType="slide"
+        onRequestClose={() => setMapPickerVisible(false)}
+      >
+        <View style={styles.pickerModalContainer}>
+          <View style={[styles.pickerHeader, { paddingTop: insets.top + 10 }]}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => setMapPickerVisible(false)}
+            >
+              <MaterialIcons name="close" size={22} color="#2c3e50" />
+            </TouchableOpacity>
+            <View style={styles.pickerHeaderCenter}>
+              <Text style={styles.pickerTitle}>Marcar local no mapa</Text>
+              <Text style={styles.pickerSubtitle}>
+                Toque no mapa ou arraste o pino até o local
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={handleCenterPickerOnGps}
+              disabled={locating}
+            >
+              {locating ? (
+                <ActivityIndicator size="small" color="#27ae60" />
+              ) : (
+                <MaterialIcons name="my-location" size={22} color="#27ae60" />
+              )}
+            </TouchableOpacity>
+          </View>
+
+          <LeafletMap
+            mode="picker"
+            initialCenter={draftCoords || DEFAULT_MAP_CENTER}
+            initialZoom={draftCoords ? 16 : 13}
+            selectedLocation={draftCoords}
+            focusLocation={pickerFocus}
+            onSelectLocation={setDraftCoords}
+            style={{ flex: 1 }}
+          />
+
+          <View style={[styles.pickerFooter, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+            <Text style={styles.pickerCoordsHint}>
+              {draftCoords
+                ? `Selecionado: ${draftCoords.latitude.toFixed(5)}, ${draftCoords.longitude.toFixed(5)}`
+                : 'Nenhum ponto selecionado ainda'}
+            </Text>
+            <TouchableOpacity
+              style={[styles.submitButton, !draftCoords && styles.disabledButton]}
+              onPress={handleConfirmMapPicker}
+              disabled={!draftCoords}
+              activeOpacity={0.85}
+            >
+              <MaterialIcons name="check" size={20} color="#fff" style={styles.submitIcon} />
+              <Text style={styles.submitButtonText}>Confirmar local</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -852,6 +1079,101 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     backgroundColor: '#a5d6a7',
+  },
+  locationActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
+  locationActionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#eafaf1',
+    borderWidth: 1,
+    borderColor: '#b7e4c7',
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+  },
+  locationActionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#27ae60',
+  },
+  miniMapBox: {
+    marginTop: 10,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#dce1e7',
+    backgroundColor: '#f8f9fa',
+  },
+  miniMap: {
+    width: '100%',
+    height: 130,
+  },
+  miniMapFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#eef1f4',
+  },
+  miniMapCoords: {
+    fontSize: 12,
+    color: '#576574',
+  },
+  removePinText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#c0392b',
+  },
+  pickerModalContainer: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  pickerHeaderCenter: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+  pickerTitle: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  pickerSubtitle: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginTop: 1,
+  },
+  pickerFooter: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+  },
+  pickerCoordsHint: {
+    fontSize: 12,
+    color: '#576574',
+    textAlign: 'center',
+    marginBottom: 10,
   },
 });
 
