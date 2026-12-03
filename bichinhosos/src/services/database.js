@@ -4,6 +4,10 @@ import {
   getRefreshToken,
   saveTokens,
 } from './tokenStorage';
+import {
+  registerForPushNotificationsAsync,
+  unregisterPushNotificationsAsync,
+} from './notifications';
 
 function extractErrorMessage(error, fallback) {
   return error?.response?.data?.message || error?.message || fallback;
@@ -58,6 +62,7 @@ export const authService = {
       const { user, accessToken, refreshToken } = response.data;
       if (accessToken && refreshToken) {
         await saveTokens({ accessToken, refreshToken });
+        registerForPushNotificationsAsync().catch(() => {});
       }
       return user;
     } catch (error) {
@@ -78,6 +83,7 @@ export const authService = {
 
   logout: async () => {
     try {
+      await unregisterPushNotificationsAsync();
       const refreshToken = await getRefreshToken();
       if (refreshToken) {
         await api.post('/auth/logout', { refreshToken }, { _skipAuth: true });
@@ -375,6 +381,35 @@ export const reportService = {
       return response.data.report;
     } catch (error) {
       throw new Error(extractErrorMessage(error, 'Erro ao atualizar status'));
+    }
+  },
+};
+
+export const notificationService = {
+  getNotifications: async () => {
+    try {
+      const response = await api.get('/notifications');
+      return response.data;
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, 'Erro ao buscar notificações'));
+    }
+  },
+
+  markAsRead: async (notificationId) => {
+    try {
+      const response = await api.patch(`/notifications/${notificationId}/read`);
+      return response.data.notification;
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, 'Erro ao atualizar notificação'));
+    }
+  },
+
+  markAllAsRead: async () => {
+    try {
+      const response = await api.patch('/notifications/read-all');
+      return response.data;
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, 'Erro ao marcar notificações como lidas'));
     }
   },
 };

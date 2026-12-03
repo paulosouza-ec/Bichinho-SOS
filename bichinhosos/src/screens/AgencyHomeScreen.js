@@ -12,7 +12,7 @@ import {
   TextInput,
   ScrollView
 } from 'react-native';
-import { reportService } from '../services/database';
+import { reportService, notificationService } from '../services/database';
 import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,6 +49,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
   
   // --- NOVO: State para controlar a visibilidade da busca ---
   const [searchVisible, setSearchVisible] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const insets = useSafeAreaInsets();
 
   const loadData = useCallback(async () => {
@@ -62,6 +63,11 @@ const AgencyHomeScreen = ({ navigation, route }) => {
       ]);
       setReports(reportsData);
       setStats(statsData);
+
+      notificationService
+        .getNotifications()
+        .then((res) => setUnreadCount(res.unreadCount || 0))
+        .catch(() => {});
     } catch (error) {
       Alert.alert('Erro', error.message);
     } finally {
@@ -184,6 +190,19 @@ const AgencyHomeScreen = ({ navigation, route }) => {
               <Text style={styles.userNameText}>{user.name || 'Organização'}</Text>
           </View>
           <View style={styles.headerIconsContainer}>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Notifications', { user })}
+                style={styles.iconButton}
+              >
+                  <MaterialIcons name="notifications-none" size={26} color="#2c3e50" />
+                  {unreadCount > 0 && (
+                    <View style={styles.notificationBadge}>
+                      <Text style={styles.notificationBadgeText}>
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </Text>
+                    </View>
+                  )}
+              </TouchableOpacity>
               <TouchableOpacity onPress={() => setSearchVisible(!searchVisible)} style={styles.iconButton}>
                   <MaterialIcons name={searchVisible ? "close" : "search"} size={26} color="#2c3e50" />
               </TouchableOpacity>
@@ -265,6 +284,24 @@ const styles = StyleSheet.create({
     },
     iconButton: {
       marginRight: 15,
+      position: 'relative',
+    },
+    notificationBadge: {
+      position: 'absolute',
+      top: -4,
+      right: -5,
+      minWidth: 18,
+      height: 18,
+      borderRadius: 9,
+      backgroundColor: '#e74c3c',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 4,
+    },
+    notificationBadgeText: {
+      color: '#fff',
+      fontSize: 10,
+      fontWeight: 'bold',
     },
     profileImage: {
       width: 44,

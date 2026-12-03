@@ -12,7 +12,7 @@ import {
   TextInput,
   ScrollView,
 } from 'react-native';
-import { reportService } from '../services/database';
+import { reportService, notificationService } from '../services/database';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -38,6 +38,7 @@ const HomeScreen = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const [activeFilter, setActiveFilter] = useState({ type: 'all', value: null });
 
@@ -71,6 +72,11 @@ const HomeScreen = ({ navigation, route }) => {
 
       setReports(reportsData);
       setPopularReports(popularData);
+
+      notificationService
+        .getNotifications()
+        .then((res) => setUnreadCount(res.unreadCount || 0))
+        .catch(() => {});
     } catch (error) {
       console.error('Erro ao carregar denúncias:', error);
       Alert.alert('Erro', error.message);
@@ -246,6 +252,20 @@ const HomeScreen = ({ navigation, route }) => {
         </View>
 
         <View style={styles.headerIconsContainer}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Notifications', { user })}
+            style={styles.iconButton}
+            activeOpacity={0.8}
+          >
+            <MaterialIcons name="notifications-none" size={22} color="#2c3e50" />
+            {unreadCount > 0 && (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
           <TouchableOpacity
             onPress={toggleSearch}
             style={[styles.iconButton, searchVisible && styles.iconButtonActive]}
@@ -432,6 +452,23 @@ const styles = StyleSheet.create({
   },
   iconButtonActive: {
     backgroundColor: '#2c3e50',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#e74c3c',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  notificationBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   profileImage: {
     width: 42,

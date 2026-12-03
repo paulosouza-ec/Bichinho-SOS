@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 const ACCESS_TOKEN_KEY = 'bichinhosos_access_token';
 const REFRESH_TOKEN_KEY = 'bichinhosos_refresh_token';
+const PUSH_TOKEN_KEY = 'bichinhosos_push_token';
 
 async function setItem(key, value) {
   if (Platform.OS === 'web') {
@@ -59,4 +60,18 @@ export async function clearTokens() {
     deleteItem(ACCESS_TOKEN_KEY),
     deleteItem(REFRESH_TOKEN_KEY),
   ]);
+}
+
+export async function savePushToken(token) {
+  if (token) {
+    await setItem(PUSH_TOKEN_KEY, token);
+  }
+}
+
+export async function getStoredPushToken() {
+  return getItem(PUSH_TOKEN_KEY);
+}
+
+export async function clearStoredPushToken() {
+  await deleteItem(PUSH_TOKEN_KEY);
 }

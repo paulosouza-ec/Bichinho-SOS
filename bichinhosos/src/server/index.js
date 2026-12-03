@@ -16,6 +16,14 @@ const {
   sanitizeUser,
   createAuthMiddlewares,
 } = require('./auth');
+const {
+  ensurePushTables,
+  registerPushToken,
+  unregisterPushToken,
+  notifyAgenciesOfNewReport,
+  notifyReportStatusChange,
+  notifyNewComment,
+} = require('./pushService');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -57,6 +65,9 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // Garante tabela de refresh tokens antes de atender requisições que dependam dela
 const authSchemaReady = ensureRefreshTokensTable(pool).catch((err) => {
   console.error('Erro ao garantir tabela refresh_tokens:', err.message);
+});
+const pushSchemaReady = ensurePushTables(pool).catch((err) => {
+  console.error('Erro ao garantir tabelas de notificação:', err.message);
 });
 
 // Rota de Registro com HASH DE SENHA e emissão de tokens JWT
@@ -408,6 +419,9 @@ app.post('/api/reports', requireAuth, async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) RETURNING *`,
       [authorId, title, description, location || null, Boolean(isAnonymous), media_url || null, media_type || null]
     );
+    notifyAgenciesOfNewReport(pool, newReport.rows[0], req.user.id).catch((err) =>
+      console.error('Erro ao notificar agências:', err.message)
+    );
     res.status(201).json({ report: newReport.rows[0] });
   } catch (error) {
     console.error('Erro ao criar denúncia:', error);
@@ -467,6 +481,9 @@ app.put('/api/reports/:id/status', requireAuth, requireAgency, async (req, res) 
         return res.status(400).json({ message: 'Status inválido fornecido.' });
     }
 
+    notifyReportStatusChange(pool, updatedReport.rows[0], status, req.user.name).catch((err) =>
+      console.error('Erro ao notificar atualização de status:', err.message)
+    );
     res.json({ report: updatedReport.rows[0] });
 
   } catch (error) {
@@ -501,6 +518,9 @@ app.put('/api/reports/:id', requireAuth, async (req, res) => {
     const updatedReport = await pool.query(
       `UPDATE reports SET title = $1, description = $2, location = $3, updated_at = NOW() WHERE id = $4 RETURNING *`,
       [title, description, location, id]
+    );
+    notifyReportStatusChange(pool, updatedReport.rows[0], status, req.user.name).catch((err) =>
+      console.error('Erro ao notificar atualização de status:', err.message)
     );
     res.json({ report: updatedReport.rows[0] });
   } catch (error) {
@@ -582,6 +602,19 @@ app.post('/api/reports/:id/comments', requireAuth, async (req, res) => {
       'SELECT id, name, profile_pic FROM users WHERE id = $1',
       [userId]
     );
+
+    const reportResult = await pool.query(
+      'SELECT id, user_id, assigned_agency_id, title FROM reports WHERE id = $1',
+      [id]
+    );
+    if (reportResult.rows.length > 0) {
+      notifyNewComment(pool, {
+        report: reportResult.rows[0],
+        comment: newComment.rows[0],
+        authorName: user.rows[0].name,
+        actorUserId: userId,
+      }).catch((err) => console.error('Erro ao notificar comentário:', err.message));
+    }
 
     res.status(201).json({ 
       comment: {
@@ -1002,9 +1035,100 @@ app.post('/api/upload', requireAuth, upload.single('media'), (req, res) => {
 });
 
 
+// --- ROTAS DE PUSH TOKENS E NOTIFICAÇÕES ---
+app.post('/users/push-token', requireAuth, async (req, res) => {
+  try {
+    await pushSchemaReady;
+    const { token, platform } = req.body;
+    await registerPushToken(pool, req.user.id, token, platform);
+    res.status(200).json({ message: 'Push token registrado com sucesso.' });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error('Erro ao registrar push token:', error);
+    res.status(500).json({ message: 'Erro ao registrar push token.' });
+  }
+});
+
+app.delete('/users/push-token', requireAuth, async (req, res) => {
+  try {
+    await pushSchemaReady;
+    const { token } = req.body || {};
+    await unregisterPushToken(pool, req.user.id, token);
+    res.status(200).json({ message: 'Push token removido com sucesso.' });
+  } catch (error) {
+    console.error('Erro ao remover push token:', error);
+    res.status(500).json({ message: 'Erro ao remover push token.' });
+  }
+});
+
+app.get('/notifications', requireAuth, async (req, res) => {
+  try {
+    await pushSchemaReady;
+    const [listResult, unreadResult] = await Promise.all([
+      pool.query(
+        `SELECT id, report_id, type, title, body, data, read_at, created_at
+         FROM notifications
+         WHERE user_id = $1
+         ORDER BY created_at DESC
+         LIMIT 50`,
+        [req.user.id]
+      ),
+      pool.query(
+        'SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND read_at IS NULL',
+        [req.user.id]
+      ),
+    ]);
+
+    res.json({
+      notifications: listResult.rows,
+      unreadCount: parseInt(unreadResult.rows[0].count, 10),
+    });
+  } catch (error) {
+    console.error('Erro ao buscar notificações:', error);
+    res.status(500).json({ message: 'Erro ao buscar notificações.' });
+  }
+});
+
+app.patch('/notifications/read-all', requireAuth, async (req, res) => {
+  try {
+    await pushSchemaReady;
+    await pool.query(
+      'UPDATE notifications SET read_at = NOW() WHERE user_id = $1 AND read_at IS NULL',
+      [req.user.id]
+    );
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Erro ao marcar todas notificações como lidas:', error);
+    res.status(500).json({ message: 'Erro ao atualizar notificações.' });
+  }
+});
+
+app.patch('/notifications/:id/read', requireAuth, async (req, res) => {
+  try {
+    await pushSchemaReady;
+    const notificationId = parseInt(req.params.id, 10);
+    if (Number.isNaN(notificationId)) {
+      return res.status(400).json({ message: 'ID de notificação inválido.' });
+    }
+    const result = await pool.query(
+      'UPDATE notifications SET read_at = COALESCE(read_at, NOW()) WHERE id = $1 AND user_id = $2 RETURNING *',
+      [notificationId, req.user.id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'Notificação não encontrada.' });
+    }
+    res.json({ notification: result.rows[0] });
+  } catch (error) {
+    console.error('Erro ao marcar notificação como lida:', error);
+    res.status(500).json({ message: 'Erro ao atualizar notificação.' });
+  }
+});
+
 // Inicia o servidor
 if (require.main === module) {
-  authSchemaReady.then(() => {
+  Promise.all([authSchemaReady, pushSchemaReady]).then(() => {
     app.listen(port, () => {
       console.log(`Servidor rodando na porta ${port}`);
     });

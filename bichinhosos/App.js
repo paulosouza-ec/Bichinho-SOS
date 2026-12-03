@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { View, Text, StyleSheet, Alert, ActivityIndicator, Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { setUnauthorizedHandler } from './src/services/api';
-import { authService } from './src/services/database';
+import { authService, reportService } from './src/services/database';
+import { registerForPushNotificationsAsync } from './src/services/notifications';
 import { clearTokens, getAccessToken, getRefreshToken } from './src/services/tokenStorage';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -24,6 +26,7 @@ import ProfileScreen from './src/screens/ProfileScreen';
 import AgencyHomeScreen from './src/screens/AgencyHomeScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import ResetPasswordScreen from './src/screens/ResetPasswordScreen';
+import NotificationsScreen from './src/screens/NotificationsScreen';
 
 // --- IMPORTANDO A NOVA TELA ---
 import EditProfileScreen from './src/screens/EditProfileScreen'; 
@@ -160,6 +163,37 @@ export default function App() {
     routeName: 'Login',
     params: undefined,
   });
+  const handledNotificationRef = useRef(null);
+
+  const openReportFromNotification = useCallback(async (response) => {
+    const requestId = response?.notification?.request?.identifier;
+    const reportId = response?.notification?.request?.content?.data?.reportId;
+    if (!reportId || (requestId && handledNotificationRef.current === requestId)) {
+      return;
+    }
+    if (requestId) {
+      handledNotificationRef.current = requestId;
+    }
+
+    try {
+      const [accessToken, refreshToken] = await Promise.all([
+        getAccessToken(),
+        getRefreshToken(),
+      ]);
+      if (!accessToken && !refreshToken) return;
+
+      const [report, currentUser] = await Promise.all([
+        reportService.getReportById(reportId),
+        authService.getCurrentUser(),
+      ]);
+
+      if (report && currentUser && navigationRef.isReady()) {
+        navigationRef.navigate('ReportDetail', { report, user: currentUser });
+      }
+    } catch (error) {
+      console.warn('[push] Erro ao abrir denúncia da notificação:', error?.message || error);
+    }
+  }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -193,6 +227,7 @@ export default function App() {
             routeName: user.user_type === 'agency' ? 'AgencyHome' : 'AppPrincipal',
             params: { user },
           });
+          registerForPushNotificationsAsync().catch(() => {});
         }
       } catch (_) {
         await clearTokens();
@@ -208,6 +243,28 @@ export default function App() {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      openReportFromNotification(response);
+    });
+
+    if (!checkingSession && initialSession.routeName !== 'Login') {
+      Notifications.getLastNotificationResponseAsync()
+        .then((response) => {
+          if (response) {
+            openReportFromNotification(response);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      subscription.remove();
+    };
+  }, [checkingSession, initialSession.routeName, openReportFromNotification]);
 
   if (checkingSession) {
     return (
@@ -252,6 +309,7 @@ export default function App() {
         {/* Telas que abrem por cima de tudo */}
         <Stack.Screen name="Report" component={ReportScreen} options={{ headerShown: false }}/>
         <Stack.Screen name="ReportDetail" component={ReportDetailScreen} options={{ headerShown: false }}/>
+        <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false }}/>
         
         {/* CORREÇÃO: Adicionando a tela de Perfil aqui para que seja alcançável de qualquer lugar */}
         <Stack.Screen 
