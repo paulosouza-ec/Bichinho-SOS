@@ -210,10 +210,11 @@ export const reportService = {
     }
   },
 
-  getReports: async ({ userId, filter, status, category, urgency, searchTerm, sort } = {}) => {
+  getReports: async ({ userId, assignedAgencyId, filter, status, category, urgency, searchTerm, sort } = {}) => {
     try {
       const params = {};
       if (userId) params.userId = userId;
+      if (assignedAgencyId) params.assignedAgencyId = assignedAgencyId;
       if (filter) params.filter = filter;
       if (status) params.status = status;
       if (category) params.category = category;

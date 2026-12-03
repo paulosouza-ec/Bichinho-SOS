@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import moment from 'moment';
 import 'moment/locale/pt-br';
 import {
+  REPORT_STATUS_MAP,
   getCategoryInfo,
   getUrgencyInfo,
 } from '../constants/reportOptions';
@@ -29,12 +30,7 @@ import UserAvatar from '../components/UserAvatar';
 
 moment.locale('pt-br');
 
-const statusMap = {
-  pending: { text: 'Pendente', color: '#f39c12' },
-  seen: { text: 'Visualizado', color: '#3498db' },
-  in_progress: { text: 'Em Andamento', color: '#9b59b6' },
-  resolved: { text: 'Resolvido', color: '#2ecc71' },
-};
+const statusMap = REPORT_STATUS_MAP;
 
 // Componente para os cards de estatísticas
 const StatCard = ({ icon, title, value, color }) => (
@@ -51,7 +47,14 @@ const AgencyHomeScreen = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const { user } = route.params;
 
-  const [stats, setStats] = useState({ pending: 0, inProgress: 0, resolved: 0, highUrgency: 0 });
+  const [stats, setStats] = useState({
+    pending: 0,
+    inProgress: 0,
+    resolved: 0,
+    highUrgency: 0,
+    myCases: 0,
+  });
+  const [onlyMyCases, setOnlyMyCases] = useState(false);
   const [activeStatusFilter, setActiveStatusFilter] = useState(null);
   const [activeCategoryFilter, setActiveCategoryFilter] = useState(null);
   const [activeUrgencyFilter, setActiveUrgencyFilter] = useState(null);
@@ -71,6 +74,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
       }
       const [reportsData, statsData] = await Promise.all([
         reportService.getReports({
+          assignedAgencyId: onlyMyCases ? user.id : undefined,
           status: activeStatusFilter,
           category: activeCategoryFilter,
           urgency: activeUrgencyFilter,
@@ -92,7 +96,16 @@ const AgencyHomeScreen = ({ navigation, route }) => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [activeStatusFilter, activeCategoryFilter, activeUrgencyFilter, sortByPriority, searchTerm, refreshing]);
+  }, [
+    onlyMyCases,
+    user.id,
+    activeStatusFilter,
+    activeCategoryFilter,
+    activeUrgencyFilter,
+    sortByPriority,
+    searchTerm,
+    refreshing,
+  ]);
 
   useFocusEffect(
     useCallback(() => {
@@ -179,12 +192,14 @@ const AgencyHomeScreen = ({ navigation, route }) => {
   };
   
   const clearAllFilters = () => {
+    setOnlyMyCases(false);
     setActiveStatusFilter(null);
     setActiveCategoryFilter(null);
     setActiveUrgencyFilter(null);
   };
 
   const activeFiltersCount =
+    (onlyMyCases ? 1 : 0) +
     (activeStatusFilter ? 1 : 0) +
     (activeCategoryFilter ? 1 : 0) +
     (activeUrgencyFilter ? 1 : 0);
@@ -232,6 +247,46 @@ const AgencyHomeScreen = ({ navigation, route }) => {
         </TouchableOpacity>
       )}
 
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.quickFiltersRow}
+      >
+        <TouchableOpacity
+          style={[styles.quickFilterChip, !onlyMyCases && styles.quickFilterChipActive]}
+          onPress={() => setOnlyMyCases(false)}
+          activeOpacity={0.8}
+        >
+          <MaterialIcons
+            name="apps"
+            size={15}
+            color={!onlyMyCases ? '#fff' : '#2c3e50'}
+            style={styles.quickFilterIcon}
+          />
+          <Text style={[styles.quickFilterText, !onlyMyCases && styles.quickFilterTextActive]}>
+            Todos os casos
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.quickFilterChip, onlyMyCases && styles.quickFilterChipActive]}
+          onPress={() => setOnlyMyCases((prev) => !prev)}
+          activeOpacity={0.8}
+        >
+          <MaterialIcons
+            name="assignment-ind"
+            size={15}
+            color={onlyMyCases ? '#fff' : '#2c3e50'}
+            style={styles.quickFilterIcon}
+          />
+          <Text style={[styles.quickFilterText, onlyMyCases && styles.quickFilterTextActive]}>
+            {stats.myCases > 0
+              ? `Casos assumidos por mim (${stats.myCases})`
+              : 'Casos assumidos por mim'}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+
       <View style={styles.toolbarRow}>
         <View style={styles.toolbarLeft}>
           <Text style={styles.sectionTitle}>Ocorrências</Text>
@@ -270,6 +325,15 @@ const AgencyHomeScreen = ({ navigation, route }) => {
 
       {hasActiveFilters && (
         <View style={styles.activeFiltersRow}>
+          {onlyMyCases && (
+            <TouchableOpacity
+              style={styles.activeFilterPill}
+              onPress={() => setOnlyMyCases(false)}
+            >
+              <Text style={styles.activeFilterPillText}>Assumidos por mim</Text>
+              <MaterialIcons name="close" size={14} color="#2c3e50" />
+            </TouchableOpacity>
+          )}
           {activeStatusFilter && (
             <TouchableOpacity
               style={styles.activeFilterPill}
@@ -532,6 +596,37 @@ const styles = StyleSheet.create({
       fontSize: 12,
       fontWeight: '700',
       color: '#c0392b',
+    },
+    quickFiltersRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingBottom: 12,
+      gap: 8,
+    },
+    quickFilterChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#fff',
+      borderWidth: 1,
+      borderColor: '#dee2e6',
+      paddingVertical: 8,
+      paddingHorizontal: 14,
+      borderRadius: 20,
+    },
+    quickFilterChipActive: {
+      backgroundColor: '#27ae60',
+      borderColor: '#27ae60',
+    },
+    quickFilterIcon: {
+      marginRight: 6,
+    },
+    quickFilterText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: '#2c3e50',
+    },
+    quickFilterTextActive: {
+      color: '#fff',
     },
     toolbarRow: {
       flexDirection: 'row',

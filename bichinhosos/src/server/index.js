@@ -289,7 +289,7 @@ app.post('/auth/reset-password', async (req, res) => {
 app.get('/api/reports', requireAuth, async (req, res) => {
   try {
     await reportSchemaReady;
-    const { userId, filter, status, category, urgency, searchTerm, sort } = req.query;
+    const { userId, assignedAgencyId, filter, status, category, urgency, searchTerm, sort } = req.query;
     let query = `
       SELECT r.*, 
              u.name as user_name,
@@ -313,6 +313,15 @@ app.get('/api/reports', requireAuth, async (req, res) => {
       if (targetUserId !== req.user.id) {
         whereClauses.push('r.is_anonymous = false');
       }
+    }
+    if (assignedAgencyId === 'me') {
+      paramCount++;
+      whereClauses.push(`r.assigned_agency_id = $${paramCount}`);
+      params.push(req.user.id);
+    } else if (assignedAgencyId && !isNaN(assignedAgencyId)) {
+      paramCount++;
+      whereClauses.push(`r.assigned_agency_id = $${paramCount}`);
+      params.push(parseInt(assignedAgencyId, 10));
     }
     if (filter === 'anonymous') {
       whereClauses.push('r.is_anonymous = true');
@@ -392,12 +401,13 @@ app.get('/api/reports/popular', requireAuth, async (req, res) => {
 app.get('/api/reports/stats/agency', requireAuth, requireAgency, async (req, res) => {
   try {
     await reportSchemaReady;
-    const [pending, in_progress, resolved, total, highUrgency] = await Promise.all([
+    const [pending, in_progress, resolved, total, highUrgency, myCases] = await Promise.all([
       pool.query("SELECT COUNT(*) FROM reports WHERE status = 'pending'"),
       pool.query("SELECT COUNT(*) FROM reports WHERE status = 'in_progress'"),
       pool.query("SELECT COUNT(*) FROM reports WHERE status = 'resolved'"),
       pool.query("SELECT COUNT(*) FROM reports"),
       pool.query("SELECT COUNT(*) FROM reports WHERE urgency = 'high' AND status NOT IN ('resolved', 'invalid')"),
+      pool.query("SELECT COUNT(*) FROM reports WHERE assigned_agency_id = $1", [req.user.id]),
     ]);
 
     res.json({
@@ -407,6 +417,7 @@ app.get('/api/reports/stats/agency', requireAuth, requireAgency, async (req, res
         resolved: parseInt(resolved.rows[0].count),
         total: parseInt(total.rows[0].count),
         highUrgency: parseInt(highUrgency.rows[0].count),
+        myCases: parseInt(myCases.rows[0].count),
       }
     });
   } catch (error) {
