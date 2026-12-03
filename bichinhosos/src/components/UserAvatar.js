@@ -1,0 +1,51 @@
+import React, { useState, useEffect } from 'react';
+import { View, Image, StyleSheet } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+
+const UserAvatar = ({ uri, size = 42, style }) => {
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [uri]);
+
+  const shapeStyle = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+  };
+
+  if (uri && !hasError) {
+    return (
+      <Image
+        source={{ uri }}
+        onError={() => setHasError(true)}
+        style={[shapeStyle, styles.baseAvatar, style]}
+      />
+    );
+  }
+
+  return (
+    <View style={[shapeStyle, styles.baseAvatar, styles.placeholder, style]}>
+      <MaterialIcons
+        name="person"
+        size={Math.round(size * 0.54)}
+        color="#576574"
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  baseAvatar: {
+    borderWidth: 1,
+    borderColor: '#e2e6ea',
+    backgroundColor: '#f0f2f5',
+  },
+  placeholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+
+export default UserAvatar;

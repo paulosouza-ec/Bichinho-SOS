@@ -30,13 +30,25 @@ export async function registerForPushNotificationsAsync() {
       return null;
     }
 
+    // No Expo Go Android (SDK 53+), push remoto não é suportado e chamadas nativas de canal podem falhar.
+    const isExpoGo =
+      Constants?.executionEnvironment === 'storeClient' ||
+      Constants?.appOwnership === 'expo';
+    if (Platform.OS === 'android' && isExpoGo) {
+      return null;
+    }
+
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'Notificações Bichinho-SOS',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#27ae60',
-      });
+      try {
+        await Notifications.setNotificationChannelAsync('default', {
+          name: 'Notificações Bichinho-SOS',
+          importance: Notifications.AndroidImportance?.MAX ?? 5,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#27ae60',
+        });
+      } catch (_) {
+        // Evita que erro nativo de criação de canal impeça o fluxo de permissão/token
+      }
     }
 
     const { status: existingStatus } = await Notifications.getPermissionsAsync();

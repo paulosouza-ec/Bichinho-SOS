@@ -142,6 +142,7 @@ function DrawerNavigator({ route }) {
                 name="Editar Perfil" 
                 component={EditProfileScreen} 
                 initialParams={{ user }} // Passa o objeto user para a tela
+                options={{ headerShown: false }}
             />
             <Drawer.Screen
                 name="Conquistas"

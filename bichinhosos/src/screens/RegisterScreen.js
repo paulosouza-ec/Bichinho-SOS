@@ -16,8 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authService } from '../services/database';
-
-const DEFAULT_PROFILE_IMAGE = { uri: 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png' };
+import UserAvatar from '../components/UserAvatar';
 
 const FormField = ({
   label,
@@ -244,10 +243,7 @@ const RegisterScreen = ({ navigation }) => {
 
             <View style={styles.profilePicContainer}>
               <TouchableOpacity onPress={pickImage} activeOpacity={0.8}>
-                <Image
-                  source={profilePic ? { uri: profilePic } : DEFAULT_PROFILE_IMAGE}
-                  style={styles.profilePic}
-                />
+                <UserAvatar uri={profilePic} size={92} />
                 <View style={styles.cameraIcon}>
                   <MaterialIcons name="camera-alt" size={16} color="#fff" />
                 </View>
@@ -512,19 +508,11 @@ const styles = StyleSheet.create({
   profilePicContainer: {
     alignItems: 'center',
   },
-  profilePic: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    borderWidth: 3,
-    borderColor: '#27ae60',
-    backgroundColor: '#e0e0e0',
-  },
   cameraIcon: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: '#27ae60',
+    backgroundColor: '#2c3e50',
     borderRadius: 16,
     width: 32,
     height: 32,

@@ -20,6 +20,7 @@ import {
 } from '../constants/reportOptions';
 import ReportBadges from '../components/ReportBadges';
 import FilterModal from '../components/FilterModal';
+import UserAvatar from '../components/UserAvatar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -27,8 +28,6 @@ import moment from 'moment';
 import 'moment/locale/pt-br';
 
 moment.locale('pt-br');
-
-const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png';
 
 const HomeScreen = ({ navigation, route }) => {
   const [reports, setReports] = useState([]);
@@ -298,10 +297,7 @@ const HomeScreen = ({ navigation, route }) => {
             onPress={() => navigation.navigate('Profile', { userId: user.id })}
             activeOpacity={0.8}
           >
-            <Image
-              source={{ uri: user.profile_pic || DEFAULT_AVATAR }}
-              style={styles.profileImage}
-            />
+            <UserAvatar uri={user.profile_pic} size={40} />
           </TouchableOpacity>
         </View>
       </View>
@@ -561,14 +557,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
   },
-  profileImage: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 2,
-    borderColor: '#27ae60',
-    backgroundColor: '#e0e0e0',
-  },
   searchBarContainer: {
     backgroundColor: '#fff',
     paddingVertical: 10,
@@ -811,10 +799,10 @@ const styles = StyleSheet.create({
   addButton: {
     position: 'absolute',
     right: 22,
-    backgroundColor: '#27ae60',
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    backgroundColor: '#2c3e50',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 5,
@@ -859,7 +847,7 @@ const styles = StyleSheet.create({
   emptyActionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#27ae60',
+    backgroundColor: '#2c3e50',
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 12,

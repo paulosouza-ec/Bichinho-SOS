@@ -16,12 +16,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { authService, reportService, mediaService } from '../services/database';
+import UserAvatar from '../components/UserAvatar';
 import moment from 'moment';
 import 'moment/locale/pt-br';
 
 moment.locale('pt-br');
-
-const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png';
 
 const statusMap = {
   pending: { text: 'Pendente', color: '#f39c12' },
@@ -207,10 +206,10 @@ const ProfileScreen = ({ navigation, route }) => {
         disabled={isUploading}
         activeOpacity={0.8}
       >
-        <Image
+        <UserAvatar
           key={user?.profile_pic}
-          source={{ uri: user?.profile_pic || DEFAULT_AVATAR }}
-          style={styles.profileImage}
+          uri={user?.profile_pic}
+          size={96}
         />
         {isUploading ? (
           <View style={styles.uploadingIndicator}>
@@ -581,19 +580,11 @@ const styles = StyleSheet.create({
   avatarWrapper: {
     marginBottom: 12,
   },
-  profileImage: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 3,
-    borderColor: '#27ae60',
-    backgroundColor: '#e0e0e0',
-  },
   editImageIcon: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: '#27ae60',
+    backgroundColor: '#2c3e50',
     width: 32,
     height: 32,
     borderRadius: 16,

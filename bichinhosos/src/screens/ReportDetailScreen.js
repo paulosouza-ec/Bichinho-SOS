@@ -20,6 +20,7 @@ import 'moment/locale/pt-br';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReportBadges from '../components/ReportBadges';
+import UserAvatar from '../components/UserAvatar';
 
 
 moment.locale('pt-br');
@@ -50,10 +51,7 @@ const statusMap = {
 // Componente base para evitar repetição de código
 const BaseComment = ({ item, user, onReply, onEdit, onDelete, editingComment, editCommentText, setEditCommentText, handleEditComment, children }) => (
   <>
-    <Image
-      source={{ uri: item.user_avatar || 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png' }}
-      style={styles.authorAvatar}
-    />
+    <UserAvatar uri={item.user_avatar} size={40} style={styles.authorAvatar} />
     <View style={styles.commentContent}>
       <View style={styles.commentHeader}>
         <Text style={styles.authorName}>{item.user_name}</Text>
@@ -502,8 +500,9 @@ const refreshReport = useCallback(async () => {
     <>
       <View style={styles.card}>
         <View style={styles.cardHeader}>
-          <Image
-            source={{ uri: report.user_avatar || 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png' }}
+          <UserAvatar
+            uri={report.is_anonymous ? null : report.user_avatar}
+            size={40}
             style={styles.authorAvatar}
           />
           <View style={{ flex: 1 }}>
@@ -662,9 +661,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   authorAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
     marginRight: 10,
   },
   authorName: {

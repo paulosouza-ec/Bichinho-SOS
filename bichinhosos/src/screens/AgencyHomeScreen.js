@@ -24,6 +24,7 @@ import {
 } from '../constants/reportOptions';
 import ReportBadges from '../components/ReportBadges';
 import FilterModal from '../components/FilterModal';
+import UserAvatar from '../components/UserAvatar';
 
 moment.locale('pt-br');
 
@@ -328,10 +329,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
                   <MaterialIcons name={searchVisible ? "close" : "search"} size={26} color="#2c3e50" />
               </TouchableOpacity>
               <TouchableOpacity onPress={() => navigation.navigate('Profile', { userId: user.id })}>
-                  <Image 
-                      source={{ uri: user.profile_pic || 'https://cdn-icons-png.flaticon.com/512/1946/1946429.png' }}
-                      style={styles.profileImage}
-                  />
+                  <UserAvatar uri={user.profile_pic} size={42} />
               </TouchableOpacity>
           </View>
       </View>
@@ -445,13 +443,6 @@ const styles = StyleSheet.create({
       color: '#fff',
       fontSize: 10,
       fontWeight: 'bold',
-    },
-    profileImage: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      borderWidth: 2,
-      borderColor: '#27ae60',
     },
     searchBarContainer: {
       backgroundColor: '#fff',
