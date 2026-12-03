@@ -389,10 +389,13 @@ app.post('/api/reports/:reportId/agency-notes', requireAuth, requireAgency, asyn
   try {
     const { reportId } = req.params;
     const { content } = req.body;
+    if (!content || !String(content).trim()) {
+      return res.status(400).json({ message: 'O conteúdo da nota é obrigatório.' });
+    }
     const userId = req.user.id;
     const newNote = await pool.query(
       `INSERT INTO agency_notes (report_id, user_id, content) VALUES ($1, $2, $3) RETURNING *`,
-      [reportId, userId, content]
+      [reportId, userId, String(content).trim()]
     );
     const result = await pool.query(
       `SELECT an.*, u.name as user_name, u.profile_pic as user_avatar 
@@ -412,6 +415,9 @@ app.post('/api/reports/:reportId/agency-notes', requireAuth, requireAgency, asyn
 // Rota para criar denúncia
 app.post('/api/reports', requireAuth, async (req, res) => {
   try {
+    if (req.user.user_type === 'agency') {
+      return res.status(403).json({ message: 'Agências não podem criar denúncias.' });
+    }
     const { title, description, location, isAnonymous, media_url, media_type } = req.body;
     const authorId = isAnonymous ? null : req.user.id;
     const newReport = await pool.query(

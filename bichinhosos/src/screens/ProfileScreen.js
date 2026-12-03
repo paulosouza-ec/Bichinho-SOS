@@ -363,15 +363,19 @@ const ProfileScreen = ({ navigation, route }) => {
               </View>
               <Text style={styles.emptyTitle}>Nenhuma denúncia ainda</Text>
               <Text style={styles.emptyText}>
-                Suas denúncias registradas aparecerão aqui para acompanhamento.
+                {user?.user_type === 'agency'
+                  ? 'Agências acompanham e gerenciam denúncias pelo Painel da Agência.'
+                  : 'Suas denúncias registradas aparecerão aqui para acompanhamento.'}
               </Text>
-              <TouchableOpacity
-                style={styles.createButton}
-                onPress={() => navigation.navigate('Report', { user })}
-              >
-                <MaterialIcons name="add" size={18} color="#fff" style={{ marginRight: 6 }} />
-                <Text style={styles.createButtonText}>Criar primeira denúncia</Text>
-              </TouchableOpacity>
+              {user?.user_type !== 'agency' && (
+                <TouchableOpacity
+                  style={styles.createButton}
+                  onPress={() => navigation.navigate('Report', { user })}
+                >
+                  <MaterialIcons name="add" size={18} color="#fff" style={{ marginRight: 6 }} />
+                  <Text style={styles.createButtonText}>Criar primeira denúncia</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>

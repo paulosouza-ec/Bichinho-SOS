@@ -124,7 +124,10 @@ const ReportDetailScreen = ({ route, navigation }) => {
   const [canEditReport, setCanEditReport] = useState(false);
   const [editTimeExpired, setEditTimeExpired] = useState(false);
   const [isAgency, setIsAgency] = useState(user?.user_type === 'agency');
-  const [actionLoading, setActionLoading] = useState(false); 
+  const [actionLoading, setActionLoading] = useState(false);
+  const [agencyNotes, setAgencyNotes] = useState([]);
+  const [newAgencyNote, setNewAgencyNote] = useState('');
+  const [noteLoading, setNoteLoading] = useState(false);
 
 
 const refreshReport = useCallback(async () => {
@@ -205,6 +208,75 @@ const refreshReport = useCallback(async () => {
     return null;
   };
 
+  const handleAddAgencyNote = async () => {
+    const trimmed = newAgencyNote.trim();
+    if (!trimmed) return;
+    setNoteLoading(true);
+    try {
+      const createdNote = await reportService.addAgencyNote(report.id, user.id, trimmed);
+      setAgencyNotes((prev) => [createdNote, ...prev]);
+      setNewAgencyNote('');
+    } catch (error) {
+      Alert.alert('Erro', error.message || 'Não foi possível adicionar a nota interna.');
+    } finally {
+      setNoteLoading(false);
+    }
+  };
+
+  const renderAgencyNotesSection = () => {
+    if (!isAgency) return null;
+
+    return (
+      <View style={styles.agencyNotesContainer}>
+        <View style={styles.agencyNotesHeader}>
+          <View style={styles.agencyNotesTitleRow}>
+            <MaterialIcons name="lock" size={18} color="#2c3e50" />
+            <Text style={styles.agencyNotesTitle}>Notas Internas da Agência</Text>
+          </View>
+          <View style={styles.privateBadge}>
+            <Text style={styles.privateBadgeText}>Privado</Text>
+          </View>
+        </View>
+
+        <View style={styles.noteInputRow}>
+          <TextInput
+            style={styles.noteInput}
+            placeholder="Registrar observação interna..."
+            placeholderTextColor="#95a5a6"
+            value={newAgencyNote}
+            onChangeText={setNewAgencyNote}
+            multiline
+          />
+          <TouchableOpacity
+            style={[styles.noteAddButton, (!newAgencyNote.trim() || noteLoading) && styles.noteAddButtonDisabled]}
+            onPress={handleAddAgencyNote}
+            disabled={!newAgencyNote.trim() || noteLoading}
+          >
+            {noteLoading ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <MaterialIcons name="add-comment" size={20} color="#fff" />
+            )}
+          </TouchableOpacity>
+        </View>
+
+        {agencyNotes.length === 0 ? (
+          <Text style={styles.emptyNotesText}>Nenhuma nota interna registrada ainda.</Text>
+        ) : (
+          agencyNotes.map((note) => (
+            <View key={note.id} style={styles.noteItem}>
+              <View style={styles.noteItemHeader}>
+                <Text style={styles.noteAuthor}>{note.user_name || 'Agência'}</Text>
+                <Text style={styles.noteDate}>{moment(note.created_at).fromNow()}</Text>
+              </View>
+              <Text style={styles.noteContent}>{note.content}</Text>
+            </View>
+          ))
+        )}
+      </View>
+    );
+  };
+
 
   const commentSections = useMemo(() => {
     const rootComments = [];
@@ -273,14 +345,16 @@ const refreshReport = useCallback(async () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [isLiked, count, commentsData] = await Promise.all([
+      const [isLiked, count, commentsData, notesData] = await Promise.all([
         reportService.checkUserLike(report.id, user.id),
         reportService.getLikesCount(report.id),
         reportService.getComments(report.id),
+        isAgency ? reportService.getAgencyNotes(report.id) : Promise.resolve([]),
       ]);
       setLiked(isLiked);
       setLikesCount(count);
       setComments(commentsData || []);
+      setAgencyNotes(notesData || []);
     } catch (error) {
       Alert.alert('Erro', 'Não foi possível carregar os dados.');
     } finally {
@@ -466,6 +540,7 @@ const refreshReport = useCallback(async () => {
 
         {/* CORREÇÃO: CHAMADA DA FUNÇÃO DE AÇÕES DA AGÊNCIA */}
         {renderAgencyActions()}
+        {renderAgencyNotesSection()}
 
         <View style={styles.cardFooter}>
           <TouchableOpacity style={styles.footerButton} onPress={handleLike}>
@@ -655,6 +730,100 @@ const styles = StyleSheet.create({
       borderWidth: 1,
       borderColor: '#bdc3c7',
       elevation: 0,
+  },
+  agencyNotesContainer: {
+    marginTop: 15,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
+  },
+  agencyNotesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  agencyNotesTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  agencyNotesTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginLeft: 6,
+  },
+  privateBadge: {
+    backgroundColor: '#eef2f7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  privateBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#576574',
+  },
+  noteInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  noteInput: {
+    flex: 1,
+    backgroundColor: '#f4f6f8',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 14,
+    color: '#2c3e50',
+    maxHeight: 90,
+  },
+  noteAddButton: {
+    marginLeft: 8,
+    backgroundColor: '#2c3e50',
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  noteAddButtonDisabled: {
+    opacity: 0.5,
+  },
+  emptyNotesText: {
+    fontSize: 13,
+    color: '#95a5a6',
+    fontStyle: 'italic',
+    marginBottom: 8,
+  },
+  noteItem: {
+    backgroundColor: '#f8f9fa',
+    borderLeftWidth: 3,
+    borderLeftColor: '#2c3e50',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 8,
+  },
+  noteItemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  noteAuthor: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2c3e50',
+  },
+  noteDate: {
+    fontSize: 11,
+    color: '#7f8c8d',
+  },
+  noteContent: {
+    fontSize: 13,
+    color: '#34495e',
+    lineHeight: 18,
   },
 
   cardFooter: { flexDirection: 'row', justifyContent: 'space-around', borderTopWidth: 1, borderTopColor: '#f0f0f0', paddingTop: 10, marginTop: 5 },

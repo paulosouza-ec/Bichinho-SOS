@@ -28,19 +28,14 @@ import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import ResetPasswordScreen from './src/screens/ResetPasswordScreen';
 import NotificationsScreen from './src/screens/NotificationsScreen';
 
-// --- IMPORTANDO A NOVA TELA ---
-import EditProfileScreen from './src/screens/EditProfileScreen'; 
+// --- IMPORTANDO AS TELAS DE PERFIL, CONQUISTAS E CONFIGURAÇÕES ---
+import EditProfileScreen from './src/screens/EditProfileScreen';
+import AchievementsScreen from './src/screens/AchievementsScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 
 // --- Telas de Exemplo (Placeholders) ---
 const MapScreen = () => (
   <View style={styles.placeholderContainer}><Text style={styles.placeholderText}>Tela do Mapa</Text></View>
-);
-// EditProfileScreen não é mais um placeholder
-const AchievementsScreen = () => (
-  <View style={styles.placeholderContainer}><Text style={styles.placeholderText}>Tela de Conquistas</Text></View>
-);
-const SettingsScreen = () => (
-  <View style={styles.placeholderContainer}><Text style={styles.placeholderText}>Tela de Configurações</Text></View>
 );
 
 const styles = StyleSheet.create({
@@ -148,8 +143,16 @@ function DrawerNavigator({ route }) {
                 component={EditProfileScreen} 
                 initialParams={{ user }} // Passa o objeto user para a tela
             />
-            <Drawer.Screen name="Conquistas" component={AchievementsScreen} />
-            <Drawer.Screen name="Configurações" component={SettingsScreen} />
+            <Drawer.Screen
+                name="Conquistas"
+                component={AchievementsScreen}
+                initialParams={{ user }}
+            />
+            <Drawer.Screen
+                name="Configurações"
+                component={SettingsScreen}
+                initialParams={{ user }}
+            />
         </Drawer.Navigator>
     );
 }

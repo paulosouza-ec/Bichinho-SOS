@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -41,6 +41,13 @@ const ReportScreen = ({ navigation, route }) => {
   const { user, reportToEdit } = route.params;
   const insets = useSafeAreaInsets();
   const isEditMode = !!reportToEdit;
+
+  useEffect(() => {
+    if (!isEditMode && user?.user_type === 'agency') {
+      Alert.alert('Ação não permitida', 'Agências não podem criar denúncias.');
+      navigation.goBack();
+    }
+  }, [isEditMode, user?.user_type, navigation]);
 
   const [title, setTitle] = useState(reportToEdit?.title || '');
   const [description, setDescription] = useState(reportToEdit?.description || '');
@@ -116,6 +123,10 @@ const ReportScreen = ({ navigation, route }) => {
   };
 
   const submitReport = async () => {
+    if (!isEditMode && user?.user_type === 'agency') {
+      Alert.alert('Ação não permitida', 'Agências não podem criar denúncias.');
+      return;
+    }
     if (!title.trim() || !description.trim()) {
       Alert.alert('Atenção', 'Título e descrição são obrigatórios.');
       return;
