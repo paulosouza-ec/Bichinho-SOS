@@ -189,7 +189,11 @@ const HomeScreen = ({ navigation, route }) => {
                 color="#7f8c8d"
               />
               <Text style={styles.reportAuthor} numberOfLines={1}>
-                {item.is_anonymous ? 'Anônimo' : item.user_name || 'Usuário'}
+                {item.is_anonymous
+                  ? item.is_owner
+                    ? 'Anônimo (Você)'
+                    : 'Anônimo'
+                  : item.user_name || 'Usuário'}
               </Text>
             </View>
 

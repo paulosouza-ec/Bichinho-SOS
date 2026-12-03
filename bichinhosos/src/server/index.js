@@ -75,14 +75,48 @@ const VALID_URGENCIES = new Set(['high', 'medium', 'low']);
 
 async function ensureReportClassificationColumns(dbPool) {
   await dbPool.query(`
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS author_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS category VARCHAR(50) NOT NULL DEFAULT 'abandoned';
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS urgency VARCHAR(20) NOT NULL DEFAULT 'medium';
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolution_note TEXT;
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolution_photo_uri TEXT;
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+    CREATE INDEX IF NOT EXISTS idx_reports_author_user_id ON reports(author_user_id);
     CREATE INDEX IF NOT EXISTS idx_reports_category ON reports(category);
     CREATE INDEX IF NOT EXISTS idx_reports_urgency ON reports(urgency);
+    UPDATE reports SET author_user_id = user_id WHERE author_user_id IS NULL AND user_id IS NOT NULL;
   `);
+}
+
+function sanitizeReport(report, viewerUserId = null) {
+  if (!report) return null;
+  const { author_user_id, ...publicReport } = report;
+  const ownerId = author_user_id ?? publicReport.user_id ?? null;
+  const isOwner = Boolean(
+    viewerUserId && ownerId && Number(ownerId) === Number(viewerUserId)
+  );
+
+  if (publicReport.is_anonymous) {
+    return {
+      ...publicReport,
+      user_id: null,
+      user_name: null,
+      user_avatar: null,
+      is_owner: isOwner,
+    };
+  }
+
+  return {
+    ...publicReport,
+    is_owner: isOwner,
+  };
+}
+
+function getReportOwnershipClause(isOwner, alias = '', paramIndex = 1) {
+  const prefix = alias ? `${alias}.` : '';
+  return isOwner
+    ? `COALESCE(${prefix}author_user_id, ${prefix}user_id) = $${paramIndex}`
+    : `${prefix}user_id = $${paramIndex} AND ${prefix}is_anonymous = false`;
 }
 
 const reportSchemaReady = ensureReportClassificationColumns(pool).catch((err) => {
@@ -308,11 +342,8 @@ app.get('/api/reports', requireAuth, async (req, res) => {
     if (userId && !isNaN(userId)) {
       const targetUserId = parseInt(userId, 10);
       paramCount++;
-      whereClauses.push(`r.user_id = $${paramCount}`);
+      whereClauses.push(getReportOwnershipClause(targetUserId === req.user.id, 'r', paramCount));
       params.push(targetUserId);
-      if (targetUserId !== req.user.id) {
-        whereClauses.push('r.is_anonymous = false');
-      }
     }
     if (assignedAgencyId === 'me') {
       paramCount++;
@@ -369,7 +400,7 @@ app.get('/api/reports', requireAuth, async (req, res) => {
     }
     
     const reports = await pool.query(query, params);
-    res.json({ reports: reports.rows });
+    res.json({ reports: reports.rows.map((r) => sanitizeReport(r, req.user.id)) });
   } catch (error) {
     console.error('Erro ao buscar denúncias:', error);
     res.status(500).json({ message: 'Erro ao buscar denúncias' });
@@ -379,6 +410,7 @@ app.get('/api/reports', requireAuth, async (req, res) => {
 // ROTA CORRIGIDA: movida para ANTES de /api/reports/:id
 app.get('/api/reports/popular', requireAuth, async (req, res) => {
     try {
+      await reportSchemaReady;
       const query = `
         SELECT r.*, 
                u.name as user_name,
@@ -391,7 +423,7 @@ app.get('/api/reports/popular', requireAuth, async (req, res) => {
         LIMIT 10
       `;
       const reports = await pool.query(query);
-      res.json({ reports: reports.rows });
+      res.json({ reports: reports.rows.map((r) => sanitizeReport(r, req.user.id)) });
     } catch (error) {
       console.error('Erro ao buscar denúncias populares:', error);
       res.status(500).json({ message: 'Erro ao buscar denúncias populares' });
@@ -499,16 +531,19 @@ app.post('/api/reports', requireAuth, async (req, res) => {
       return res.status(400).json({ message: 'Nível de urgência inválido.' });
     }
 
-    const authorId = isAnonymous ? null : req.user.id;
+    const isAnon = Boolean(isAnonymous);
+    const publicUserId = isAnon ? null : req.user.id;
+    const privateAuthorId = req.user.id;
     const newReport = await pool.query(
-      `INSERT INTO reports (user_id, title, description, location, is_anonymous, photo_uri, media_type, category, urgency, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW()) RETURNING *`,
+      `INSERT INTO reports (user_id, author_user_id, title, description, location, is_anonymous, photo_uri, media_type, category, urgency, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) RETURNING *`,
       [
-        authorId,
+        publicUserId,
+        privateAuthorId,
         title,
         description,
         location || null,
-        Boolean(isAnonymous),
+        isAnon,
         media_url || null,
         media_type || null,
         normalizedCategory,
@@ -518,7 +553,7 @@ app.post('/api/reports', requireAuth, async (req, res) => {
     notifyAgenciesOfNewReport(pool, newReport.rows[0], req.user.id).catch((err) =>
       console.error('Erro ao notificar agências:', err.message)
     );
-    res.status(201).json({ report: newReport.rows[0] });
+    res.status(201).json({ report: sanitizeReport(newReport.rows[0], req.user.id) });
   } catch (error) {
     console.error('Erro ao criar denúncia:', error);
     res.status(500).json({ message: 'Erro ao criar denúncia' });
@@ -616,7 +651,7 @@ app.put('/api/reports/:id/status', requireAuth, requireAgency, async (req, res) 
     } catch (err) {
       console.error('Erro ao notificar atualização de status:', err.message);
     }
-    res.json({ report: updatedReport });
+    res.json({ report: sanitizeReport(updatedReport, req.user.id) });
 
   } catch (error) {
     console.error('Erro ao atualizar status:', error);
@@ -642,11 +677,12 @@ app.put('/api/reports/:id', requireAuth, async (req, res) => {
       return res.status(400).json({ message: 'Nível de urgência inválido.' });
     }
 
-    const reportCheck = await pool.query('SELECT user_id, created_at FROM reports WHERE id = $1', [id]);
+    const reportCheck = await pool.query('SELECT user_id, author_user_id, created_at FROM reports WHERE id = $1', [id]);
     if (reportCheck.rows.length === 0) {
       return res.status(404).json({ message: 'Denúncia não encontrada.' });
     }
-    if (reportCheck.rows[0].user_id !== userId) {
+    const ownerId = reportCheck.rows[0].author_user_id ?? reportCheck.rows[0].user_id;
+    if (ownerId !== userId) {
       return res.status(403).json({ message: 'Ação não permitida. Você não é o autor desta denúncia.' });
     }
     const createdAt = new Date(reportCheck.rows[0].created_at);
@@ -667,7 +703,7 @@ app.put('/api/reports/:id', requireAuth, async (req, res) => {
        RETURNING *`,
       [title, description, location, category || null, urgency || null, id]
     );
-    res.json({ report: updatedReport.rows[0] });
+    res.json({ report: sanitizeReport(updatedReport.rows[0], req.user.id) });
   } catch (error) {
     console.error('Erro ao editar denúncia:', error);
     res.status(500).json({ message: 'Erro ao editar denúncia' });
@@ -694,7 +730,7 @@ app.get('/api/reports/:id', requireAuth, async (req, res) => {
       return res.status(404).json({ message: 'Denúncia não encontrada' });
     }
     
-    res.json({ report: reportResult.rows[0] });
+    res.json({ report: sanitizeReport(reportResult.rows[0], req.user.id) });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Erro ao buscar denúncia' });
@@ -734,6 +770,7 @@ app.post('/api/reports/:id/like', requireAuth, async (req, res) => {
 // Rota para adicionar comentário
 app.post('/api/reports/:id/comments', requireAuth, async (req, res) => {
   try {
+    await reportSchemaReady;
     const { id } = req.params;
     const { content, parentId } = req.body;
     const userId = req.user.id;
@@ -750,7 +787,7 @@ app.post('/api/reports/:id/comments', requireAuth, async (req, res) => {
     );
 
     const reportResult = await pool.query(
-      'SELECT id, user_id, assigned_agency_id, title FROM reports WHERE id = $1',
+      'SELECT id, user_id, author_user_id, assigned_agency_id, title FROM reports WHERE id = $1',
       [id]
     );
     if (reportResult.rows.length > 0) {
@@ -1035,14 +1072,26 @@ app.post('/users/:id/change-password', requireAuth, async (req, res) => {
 // Rota para obter denúncias do usuário
 app.get('/users/:id/reports', requireAuth, async (req, res) => {
   try {
-    const { id } = req.params;
-    
+    await reportSchemaReady;
+    const targetId = parseInt(req.params.id, 10);
+    if (Number.isNaN(targetId)) {
+      return res.status(400).json({ message: 'ID de usuário inválido.' });
+    }
+
+    const isOwner = targetId === req.user.id;
     const reports = await pool.query(
-      'SELECT * FROM reports WHERE user_id = $1 ORDER BY created_at DESC',
-      [id]
+      `SELECT r.*,
+              agency.name as agency_name,
+              (SELECT COUNT(*) FROM likes WHERE report_id = r.id) as likes_count,
+              (SELECT COUNT(*) FROM comments WHERE report_id = r.id) as comments_count
+       FROM reports r
+       LEFT JOIN users agency ON r.assigned_agency_id = agency.id
+       WHERE ${getReportOwnershipClause(isOwner, 'r')}
+       ORDER BY r.created_at DESC`,
+      [targetId]
     );
-    
-    res.json({ reports: reports.rows });
+
+    res.json({ reports: reports.rows.map((r) => sanitizeReport(r, req.user.id)) });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Erro ao buscar denúncias' });
@@ -1052,11 +1101,12 @@ app.get('/users/:id/reports', requireAuth, async (req, res) => {
 // Rota para excluir denúncia
 app.delete('/api/reports/:id', requireAuth, async (req, res) => {
   try {
+    await reportSchemaReady;
     const { id } = req.params;
     const userId = req.user.id;
     
     const reportCheck = await pool.query(
-      'SELECT * FROM reports WHERE id = $1 AND user_id = $2',
+      'SELECT id FROM reports WHERE id = $1 AND COALESCE(author_user_id, user_id) = $2',
       [id, userId]
     );
     
@@ -1078,16 +1128,21 @@ app.delete('/api/reports/:id', requireAuth, async (req, res) => {
 // --- ROTA DE ESTATÍSTICAS CORRIGIDA E OTIMIZADA ---
 app.get('/users/:id/stats', requireAuth, async (req, res) => {
   try {
-    const { id } = req.params;
-    
+    await reportSchemaReady;
+    const targetId = parseInt(req.params.id, 10);
+    if (Number.isNaN(targetId)) {
+      return res.status(400).json({ message: 'ID de usuário inválido.' });
+    }
+
+    const isOwner = targetId === req.user.id;
     const query = `
       SELECT
-        (SELECT COUNT(*) FROM reports WHERE user_id = $1) as reports_count,
-        (SELECT COUNT(*) FROM likes l JOIN reports r ON l.report_id = r.id WHERE r.user_id = $1) as likes_received,
+        (SELECT COUNT(*) FROM reports WHERE ${getReportOwnershipClause(isOwner)}) as reports_count,
+        (SELECT COUNT(*) FROM likes l JOIN reports r ON l.report_id = r.id WHERE ${getReportOwnershipClause(isOwner, 'r')}) as likes_received,
         (SELECT COUNT(*) FROM comments WHERE user_id = $1) as comments_count
     `;
 
-    const statsResult = await pool.query(query, [id]);
+    const statsResult = await pool.query(query, [targetId]);
     const stats = statsResult.rows[0];
 
     res.json({
@@ -1106,8 +1161,13 @@ app.get('/users/:id/stats', requireAuth, async (req, res) => {
 // Rota para buscar conquistas do usuário
 app.get('/users/:id/achievements', requireAuth, async (req, res) => {
   try {
-    const { id } = req.params;
+    await reportSchemaReady;
+    const targetId = parseInt(req.params.id, 10);
+    if (Number.isNaN(targetId)) {
+      return res.status(400).json({ message: 'ID de usuário inválido.' });
+    }
 
+    const isOwner = targetId === req.user.id;
     const allAchievements = [
       { id: 'first_report', name: 'Iniciante Cívico', description: 'Fez sua primeira denúncia.', icon: 'flag' },
       { id: 'five_reports', name: 'Guardião Atento', description: 'Fez 5 ou mais denúncias.', icon: 'security' },
@@ -1116,8 +1176,13 @@ app.get('/users/:id/achievements', requireAuth, async (req, res) => {
       { id: 'popular_report', name: 'Influente', description: 'Recebeu 10 curtidas em uma denúncia.', icon: 'favorite' },
     ];
 
-    const reportsResult = await pool.query('SELECT status, (SELECT COUNT(*) FROM likes WHERE report_id = r.id) as likes_count FROM reports r WHERE user_id = $1', [id]);
-    const commentsCountResult = await pool.query('SELECT COUNT(*) FROM comments WHERE user_id = $1', [id]);
+    const reportsResult = await pool.query(
+      `SELECT status, (SELECT COUNT(*) FROM likes WHERE report_id = r.id) as likes_count
+       FROM reports r
+       WHERE ${getReportOwnershipClause(isOwner, 'r')}`,
+      [targetId]
+    );
+    const commentsCountResult = await pool.query('SELECT COUNT(*) FROM comments WHERE user_id = $1', [targetId]);
     
     const reports = reportsResult.rows;
     const reportsCount = reports.length;
@@ -1281,4 +1346,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, pool };
+module.exports = { app, pool, sanitizeReport };

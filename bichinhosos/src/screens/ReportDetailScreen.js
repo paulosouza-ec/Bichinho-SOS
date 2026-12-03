@@ -402,11 +402,13 @@ const refreshReport = useCallback(async () => {
   }, [report, user]);
 
   const checkEditPermission = () => {
-    if (!report.user_id || !user) {
+    const isAuthor = Boolean(
+      user && (report.is_owner || (report.user_id && report.user_id === user.id))
+    );
+    if (!isAuthor) {
       setCanEditReport(false);
       return;
     }
-    const isAuthor = report.user_id === user.id;
     const createdAt = new Date(report.created_at);
     const now = new Date();
     const oneHourInMilliseconds = 60 * 60 * 1000;
@@ -581,7 +583,13 @@ const refreshReport = useCallback(async () => {
             style={styles.authorAvatar}
           />
           <View style={{ flex: 1 }}>
-            <Text style={styles.authorName}>{report.is_anonymous ? 'Anônimo' : report.user_name || 'Usuário'}</Text>
+            <Text style={styles.authorName}>
+              {report.is_anonymous
+                ? report.is_owner
+                  ? 'Anônimo (Você)'
+                  : 'Anônimo'
+                : report.user_name || 'Usuário'}
+            </Text>
             <Text style={styles.reportDate}>{moment(report.created_at).format('DD [de] MMMM, YYYY [às] HH:mm')}</Text>
           </View>
           <View style={[styles.statusBadge, { backgroundColor: statusMap[report.status]?.color || '#7f8c8d' }]}>

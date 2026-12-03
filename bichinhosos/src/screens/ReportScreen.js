@@ -479,7 +479,7 @@ const ReportScreen = ({ navigation, route }) => {
                   <Text style={styles.switchLabel}>Denúncia anônima</Text>
                   <Text style={styles.anonymousDisclaimer}>
                     {isAnonymous
-                      ? 'Sua identidade será totalmente preservada.'
+                      ? 'Sua identidade não será exibida para terceiros, mas você poderá acompanhar o caso.'
                       : 'Seu nome será exibido nesta denúncia.'}
                   </Text>
                 </View>

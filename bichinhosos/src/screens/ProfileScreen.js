@@ -333,6 +333,17 @@ const ProfileScreen = ({ navigation, route }) => {
             <View style={styles.dateRow}>
               <MaterialIcons name="today" size={14} color="#7f8c8d" />
               <Text style={styles.reportDate}>{moment(item.created_at).format('DD/MM/YYYY')}</Text>
+              {item.is_anonymous && (
+                <>
+                  <MaterialIcons
+                    name="visibility-off"
+                    size={14}
+                    color="#7f8c8d"
+                    style={{ marginLeft: 10 }}
+                  />
+                  <Text style={styles.reportDate}>Anônima</Text>
+                </>
+              )}
             </View>
 
             <View style={styles.reportActions}>

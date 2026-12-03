@@ -128,10 +128,11 @@ async function seedDatabase() {
     );
 
     const report4 = await client.query(
-      `INSERT INTO reports (user_id, title, description, location, is_anonymous, category, urgency, status)
-       VALUES (NULL, $1, $2, $3, true, 'abuse', 'high', 'pending')
+      `INSERT INTO reports (user_id, author_user_id, title, description, location, is_anonymous, category, urgency, status)
+       VALUES (NULL, $1, $2, $3, $4, true, 'abuse', 'high', 'pending')
        RETURNING id`,
       [
+        joaoId,
         'Suspeita de maus-tratos em residência',
         'Animal mantido em local pequeno sem abrigo contra sol e chuva.',
         'Bairro Jardim América, Rua B, nº 32',

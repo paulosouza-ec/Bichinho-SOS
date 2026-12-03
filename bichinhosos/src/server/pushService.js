@@ -156,7 +156,8 @@ async function notifyAgenciesOfNewReport(pool, report, creatorId) {
 }
 
 async function notifyReportStatusChange(pool, report, newStatus, agencyName) {
-  if (!report.user_id) return;
+  const recipientUserId = report.author_user_id ?? report.user_id;
+  if (!recipientUserId) return;
 
   const statusText = STATUS_LABELS[newStatus] || `teve o status atualizado para ${newStatus}`;
   const byAgency = agencyName ? ` (${agencyName})` : '';
@@ -171,7 +172,7 @@ async function notifyReportStatusChange(pool, report, newStatus, agencyName) {
   }
 
   await sendPushToUsers(pool, {
-    userIds: [report.user_id],
+    userIds: [recipientUserId],
     reportId: report.id,
     type: 'report_status',
     title: 'Atualização da sua denúncia',
@@ -186,10 +187,11 @@ async function notifyReportStatusChange(pool, report, newStatus, agencyName) {
 
 async function notifyNewComment(pool, { report, comment, authorName, actorUserId }) {
   const targets = [];
+  const reportOwnerId = report.author_user_id ?? report.user_id;
 
-  if (report.user_id && report.user_id !== actorUserId) {
+  if (reportOwnerId && reportOwnerId !== actorUserId) {
     targets.push({
-      userId: report.user_id,
+      userId: reportOwnerId,
       type: 'report_comment',
       title: 'Novo comentário na sua denúncia',
       body: `${authorName}: ${comment.content}`,
@@ -202,7 +204,7 @@ async function notifyNewComment(pool, { report, comment, authorName, actorUserId
       [comment.parent_id]
     );
     const parentAuthorId = parentResult.rows[0]?.user_id;
-    if (parentAuthorId && parentAuthorId !== actorUserId && parentAuthorId !== report.user_id) {
+    if (parentAuthorId && parentAuthorId !== actorUserId && parentAuthorId !== reportOwnerId) {
       targets.push({
         userId: parentAuthorId,
         type: 'comment_reply',
@@ -215,7 +217,7 @@ async function notifyNewComment(pool, { report, comment, authorName, actorUserId
   if (
     report.assigned_agency_id &&
     report.assigned_agency_id !== actorUserId &&
-    report.assigned_agency_id !== report.user_id
+    report.assigned_agency_id !== reportOwnerId
   ) {
     targets.push({
       userId: report.assigned_agency_id,
