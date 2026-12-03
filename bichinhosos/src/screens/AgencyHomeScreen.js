@@ -24,6 +24,7 @@ import {
 } from '../constants/reportOptions';
 import ReportBadges from '../components/ReportBadges';
 import FilterModal from '../components/FilterModal';
+import ResolutionCard from '../components/ResolutionCard';
 import UserAvatar from '../components/UserAvatar';
 
 moment.locale('pt-br');
@@ -146,6 +147,8 @@ const AgencyHomeScreen = ({ navigation, route }) => {
           <Text style={styles.reportDescription} numberOfLines={3}>
             {item.description}
           </Text>
+
+          <ResolutionCard report={item} compact />
 
           {!!item.location && (
             <View style={styles.locationRow}>

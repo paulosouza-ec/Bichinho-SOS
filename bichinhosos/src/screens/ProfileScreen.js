@@ -16,6 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { authService, reportService, mediaService } from '../services/database';
+import ResolutionCard from '../components/ResolutionCard';
 import UserAvatar from '../components/UserAvatar';
 import moment from 'moment';
 import 'moment/locale/pt-br';
@@ -325,6 +326,8 @@ const ProfileScreen = ({ navigation, route }) => {
           <Text style={styles.reportDescription} numberOfLines={2}>
             {item.description}
           </Text>
+
+          <ResolutionCard report={item} compact />
 
           <View style={styles.reportFooter}>
             <View style={styles.dateRow}>

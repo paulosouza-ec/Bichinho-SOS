@@ -20,6 +20,7 @@ import {
 } from '../constants/reportOptions';
 import ReportBadges from '../components/ReportBadges';
 import FilterModal from '../components/FilterModal';
+import ResolutionCard from '../components/ResolutionCard';
 import UserAvatar from '../components/UserAvatar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -168,6 +169,8 @@ const HomeScreen = ({ navigation, route }) => {
           <Text style={styles.reportDescription} numberOfLines={2}>
             {item.description}
           </Text>
+
+          <ResolutionCard report={item} compact />
 
           {!!item.location && (
             <View style={styles.locationRow}>

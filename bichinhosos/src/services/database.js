@@ -18,11 +18,16 @@ export const mediaService = {
     try {
       const formData = new FormData();
 
+      const extension = file.uri.split('.').pop() || 'jpg';
+      const mimeType =
+        file.mimeType ||
+        (file.type && file.type.includes('/') ? file.type : `image/${extension}`);
+
       // Formato correto para React Native
       formData.append('media', {
         uri: file.uri,
-        type: file.type || `image/${file.uri.split('.').pop()}`,
-        name: `profile-${Date.now()}.${file.uri.split('.').pop()}`,
+        type: mimeType,
+        name: `media-${Date.now()}.${extension}`,
       });
 
       const response = await api.post('/api/upload', formData, {
@@ -378,9 +383,12 @@ export const reportService = {
     }
   },
 
-  updateReportStatus: async (reportId, status) => {
+  updateReportStatus: async (reportId, status, { resolutionNote, resolutionPhotoUri } = {}) => {
     try {
-      const response = await api.put(`/api/reports/${reportId}/status`, { status });
+      const payload = { status };
+      if (resolutionNote !== undefined) payload.resolution_note = resolutionNote;
+      if (resolutionPhotoUri !== undefined) payload.resolution_photo_uri = resolutionPhotoUri;
+      const response = await api.put(`/api/reports/${reportId}/status`, payload);
       return response.data.report;
     } catch (error) {
       throw new Error(extractErrorMessage(error, 'Erro ao atualizar status'));

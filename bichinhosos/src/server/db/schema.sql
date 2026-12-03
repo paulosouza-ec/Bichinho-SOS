@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS reports (
   category VARCHAR(50) NOT NULL DEFAULT 'abandoned',
   urgency VARCHAR(20) NOT NULL DEFAULT 'medium',
   status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  resolution_note TEXT,
+  resolution_photo_uri TEXT,
+  resolved_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

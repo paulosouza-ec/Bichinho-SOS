@@ -11,15 +11,19 @@ import {
   SectionList,
   KeyboardAvoidingView,
   Platform,
-  Share
+  Share,
+  Modal,
+  ScrollView,
 } from 'react-native';
 import { MaterialIcons, FontAwesome, Ionicons } from '@expo/vector-icons';
-import { reportService } from '../services/database';
+import * as ImagePicker from 'expo-image-picker';
+import { reportService, mediaService } from '../services/database';
 import moment from 'moment';
 import 'moment/locale/pt-br';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReportBadges from '../components/ReportBadges';
+import ResolutionCard from '../components/ResolutionCard';
 import UserAvatar from '../components/UserAvatar';
 
 
@@ -127,6 +131,10 @@ const ReportDetailScreen = ({ route, navigation }) => {
   const [agencyNotes, setAgencyNotes] = useState([]);
   const [newAgencyNote, setNewAgencyNote] = useState('');
   const [noteLoading, setNoteLoading] = useState(false);
+  const [resolutionModalStatus, setResolutionModalStatus] = useState(null);
+  const [resolutionNote, setResolutionNote] = useState('');
+  const [resolutionPhotoUri, setResolutionPhotoUri] = useState(null);
+  const [uploadingResolutionPhoto, setUploadingResolutionPhoto] = useState(false);
 
 
 const refreshReport = useCallback(async () => {
@@ -139,18 +147,85 @@ const refreshReport = useCallback(async () => {
   }, [report.id]);
 
 
-  const handleStatusUpdate = async (newStatus) => {
+  const handleStatusUpdate = async (newStatus, resolutionPayload = {}) => {
     setActionLoading(true);
     try {
-      const updatedReport = await reportService.updateReportStatus(report.id, newStatus, user.id);
-      setReport(updatedReport); // Atualiza o estado local com a resposta da API
+      const updatedReport = await reportService.updateReportStatus(
+        report.id,
+        newStatus,
+        resolutionPayload
+      );
+      setReport((prev) => ({ ...prev, ...updatedReport }));
       Alert.alert('Sucesso', 'O status da denúncia foi atualizado.');
+      return true;
     } catch (error) {
       Alert.alert('Erro', error.message);
+      return false;
     } finally {
       setActionLoading(false);
     }
-};
+  };
+
+  const openResolutionModal = (targetStatus) => {
+    setResolutionNote('');
+    setResolutionPhotoUri(null);
+    setResolutionModalStatus(targetStatus);
+  };
+
+  const closeResolutionModal = () => {
+    if (actionLoading || uploadingResolutionPhoto) return;
+    setResolutionModalStatus(null);
+    setResolutionNote('');
+    setResolutionPhotoUri(null);
+  };
+
+  const handlePickResolutionPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permissão necessária', 'Permita acesso à galeria para anexar uma foto de conclusão.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.7,
+    });
+
+    if (result.canceled) return;
+
+    try {
+      setUploadingResolutionPhoto(true);
+      const uploaded = await mediaService.uploadMedia(result.assets[0]);
+      setResolutionPhotoUri(uploaded.media_url);
+    } catch (error) {
+      Alert.alert('Erro no Upload', error.message || 'Não foi possível enviar a foto.');
+    } finally {
+      setUploadingResolutionPhoto(false);
+    }
+  };
+
+  const handleConfirmResolution = async () => {
+    const trimmedNote = resolutionNote.trim();
+    if (!trimmedNote && !resolutionPhotoUri) {
+      Alert.alert(
+        'Atenção',
+        'Informe uma nota ou anexe uma foto de conclusão pública para finalizar o caso.'
+      );
+      return;
+    }
+
+    const ok = await handleStatusUpdate(resolutionModalStatus, {
+      resolutionNote: trimmedNote,
+      resolutionPhotoUri,
+    });
+    if (ok) {
+      setResolutionModalStatus(null);
+      setResolutionNote('');
+      setResolutionPhotoUri(null);
+    }
+  };
 
   const renderAgencyActions = () => {
     if (!isAgency) return null;
@@ -181,14 +256,14 @@ const refreshReport = useCallback(async () => {
                 <View style={styles.buttonRow}>
                     <TouchableOpacity 
                         style={[styles.actionButton, styles.resolveButton, {flex: 1}]} 
-                        onPress={() => handleStatusUpdate('resolved')}
+                        onPress={() => openResolutionModal('resolved')}
                         disabled={actionLoading}>
                         <MaterialIcons name="check-circle" size={20} color="#fff" />
                         <Text style={styles.actionButtonText}>Resolver</Text>
                     </TouchableOpacity>
                     <TouchableOpacity 
                         style={[styles.actionButton, styles.invalidButton, {flex: 1, marginLeft: 10}]} 
-                        onPress={() => handleStatusUpdate('invalid')}
+                        onPress={() => openResolutionModal('invalid')}
                         disabled={actionLoading}>
                         <MaterialIcons name="cancel" size={20} color="#fff" />
                         <Text style={styles.actionButtonText}>Invalidar</Text>
@@ -540,6 +615,8 @@ const refreshReport = useCallback(async () => {
           </View>
         )}
 
+        <ResolutionCard report={report} />
+
         {/* CORREÇÃO: CHAMADA DA FUNÇÃO DE AÇÕES DA AGÊNCIA */}
         {renderAgencyActions()}
         {renderAgencyNotesSection()}
@@ -625,6 +702,152 @@ const refreshReport = useCallback(async () => {
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      <Modal
+        visible={Boolean(resolutionModalStatus)}
+        transparent
+        animationType="fade"
+        onRequestClose={closeResolutionModal}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalBackdrop}
+        >
+          <View style={styles.modalCard}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={styles.modalHeader}>
+                <View
+                  style={[
+                    styles.modalIconBadge,
+                    {
+                      backgroundColor:
+                        resolutionModalStatus === 'resolved' ? '#eafaf1' : '#fdecea',
+                    },
+                  ]}
+                >
+                  <MaterialIcons
+                    name={resolutionModalStatus === 'resolved' ? 'check-circle' : 'cancel'}
+                    size={24}
+                    color={resolutionModalStatus === 'resolved' ? '#27ae60' : '#e74c3c'}
+                  />
+                </View>
+                <View style={styles.modalHeaderText}>
+                  <Text style={styles.modalTitle}>
+                    {resolutionModalStatus === 'resolved'
+                      ? 'Resolver denúncia'
+                      : 'Invalidar denúncia'}
+                  </Text>
+                  <Text style={styles.modalSubtitle}>
+                    Parecer público visível na denúncia e enviado ao autor.
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={closeResolutionModal}
+                  disabled={actionLoading || uploadingResolutionPhoto}
+                >
+                  <MaterialIcons name="close" size={22} color="#7f8c8d" />
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.modalFieldLabel}>Nota de conclusão pública</Text>
+              <TextInput
+                style={styles.modalTextArea}
+                placeholder={
+                  resolutionModalStatus === 'resolved'
+                    ? 'Ex: Animal resgatado e encaminhado para atendimento veterinário...'
+                    : 'Ex: Endereço não encontrado ou denúncia em duplicidade...'
+                }
+                placeholderTextColor="#95a5a6"
+                value={resolutionNote}
+                onChangeText={setResolutionNote}
+                multiline
+                maxLength={600}
+              />
+
+              <Text style={styles.modalFieldLabel}>Foto de conclusão (opcional)</Text>
+              {resolutionPhotoUri ? (
+                <View style={styles.modalPhotoPreviewBox}>
+                  <Image
+                    source={{ uri: resolutionPhotoUri }}
+                    style={styles.modalPhotoPreview}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.modalPhotoActions}>
+                    <TouchableOpacity
+                      style={styles.modalPhotoChip}
+                      onPress={handlePickResolutionPhoto}
+                      disabled={uploadingResolutionPhoto || actionLoading}
+                    >
+                      <MaterialIcons name="edit" size={14} color="#2c3e50" />
+                      <Text style={styles.modalPhotoChipText}>Trocar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.modalPhotoChip, styles.modalPhotoRemoveChip]}
+                      onPress={() => setResolutionPhotoUri(null)}
+                      disabled={uploadingResolutionPhoto || actionLoading}
+                    >
+                      <MaterialIcons name="delete-outline" size={14} color="#c0392b" />
+                      <Text style={[styles.modalPhotoChipText, { color: '#c0392b' }]}>
+                        Remover
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={styles.modalPhotoPicker}
+                  onPress={handlePickResolutionPhoto}
+                  disabled={uploadingResolutionPhoto || actionLoading}
+                  activeOpacity={0.8}
+                >
+                  {uploadingResolutionPhoto ? (
+                    <ActivityIndicator color="#27ae60" />
+                  ) : (
+                    <>
+                      <MaterialIcons name="add-a-photo" size={22} color="#27ae60" />
+                      <Text style={styles.modalPhotoPickerText}>Anexar foto do desfecho</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
+
+              <View style={styles.modalActionsRow}>
+                <TouchableOpacity
+                  style={styles.modalCancelButton}
+                  onPress={closeResolutionModal}
+                  disabled={actionLoading || uploadingResolutionPhoto}
+                >
+                  <Text style={styles.modalCancelText}>Cancelar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.modalConfirmButton,
+                    resolutionModalStatus === 'resolved'
+                      ? styles.resolveButton
+                      : styles.invalidButton,
+                    (actionLoading || uploadingResolutionPhoto) && styles.modalButtonDisabled,
+                  ]}
+                  onPress={handleConfirmResolution}
+                  disabled={actionLoading || uploadingResolutionPhoto}
+                >
+                  {actionLoading ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <Text style={styles.modalConfirmText}>
+                      {resolutionModalStatus === 'resolved'
+                        ? 'Confirmar resolução'
+                        : 'Confirmar invalidação'}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 };
@@ -851,6 +1074,151 @@ const styles = StyleSheet.create({
   sendButton: { marginLeft: 10, backgroundColor: '#27ae60', width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
   replyingToContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#e9f5f8', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, marginBottom: 8 },
   replyingToText: { fontSize: 13, color: '#3498db' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  modalCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 18,
+    maxHeight: '85%',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  modalIconBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  modalHeaderText: {
+    flex: 1,
+    marginRight: 8,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  modalSubtitle: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  modalFieldLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#34495e',
+    marginBottom: 6,
+  },
+  modalTextArea: {
+    backgroundColor: '#f4f6f8',
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 14,
+    color: '#2c3e50',
+    minHeight: 96,
+    textAlignVertical: 'top',
+    marginBottom: 14,
+  },
+  modalPhotoPicker: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#cbd5e1',
+    borderRadius: 12,
+    height: 76,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f8fafc',
+    marginBottom: 16,
+  },
+  modalPhotoPickerText: {
+    marginLeft: 8,
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2c3e50',
+  },
+  modalPhotoPreviewBox: {
+    marginBottom: 16,
+  },
+  modalPhotoPreview: {
+    width: '100%',
+    height: 150,
+    borderRadius: 12,
+    backgroundColor: '#e0e0e0',
+  },
+  modalPhotoActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 8,
+    gap: 8,
+  },
+  modalPhotoChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f0f2f5',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  modalPhotoRemoveChip: {
+    backgroundColor: '#fdecea',
+  },
+  modalPhotoChipText: {
+    marginLeft: 4,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2c3e50',
+  },
+  modalActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 4,
+  },
+  modalCancelButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: '#ecf0f1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelText: {
+    color: '#34495e',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  modalConfirmButton: {
+    flex: 1.4,
+    height: 46,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalConfirmText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  modalButtonDisabled: {
+    opacity: 0.6,
+  },
 });
 
 export default ReportDetailScreen;

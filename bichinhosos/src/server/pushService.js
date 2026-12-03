@@ -160,14 +160,27 @@ async function notifyReportStatusChange(pool, report, newStatus, agencyName) {
 
   const statusText = STATUS_LABELS[newStatus] || `teve o status atualizado para ${newStatus}`;
   const byAgency = agencyName ? ` (${agencyName})` : '';
+  const isFinalStatus = newStatus === 'resolved' || newStatus === 'invalid';
+  const resolutionNote = typeof report.resolution_note === 'string' ? report.resolution_note.trim() : '';
+
+  let body = `"${report.title}" ${statusText}${byAgency}.`;
+  if (isFinalStatus && resolutionNote) {
+    body += `\nParecer: ${resolutionNote}`;
+  } else if (isFinalStatus && report.resolution_photo_uri) {
+    body += '\nFoto de conclusão anexada pela organização.';
+  }
 
   await sendPushToUsers(pool, {
     userIds: [report.user_id],
     reportId: report.id,
     type: 'report_status',
     title: 'Atualização da sua denúncia',
-    body: `"${report.title}" ${statusText}${byAgency}.`,
-    data: { status: newStatus },
+    body,
+    data: {
+      status: newStatus,
+      resolutionNote: resolutionNote || null,
+      resolutionPhotoUri: report.resolution_photo_uri || null,
+    },
   });
 }
 

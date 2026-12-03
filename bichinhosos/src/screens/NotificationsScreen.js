@@ -86,8 +86,20 @@ const NotificationsScreen = ({ navigation, route }) => {
     }
   };
 
+  const getNotificationIcon = (item) => {
+    if (item.type === 'report_status') {
+      if (item.data?.status === 'invalid') {
+        return { name: 'cancel', color: '#e74c3c' };
+      }
+      if (item.data?.status === 'resolved') {
+        return { name: 'check-circle', color: '#27ae60' };
+      }
+    }
+    return TYPE_ICONS[item.type] || { name: 'notifications', color: '#27ae60' };
+  };
+
   const renderItem = ({ item }) => {
-    const iconInfo = TYPE_ICONS[item.type] || { name: 'notifications', color: '#27ae60' };
+    const iconInfo = getNotificationIcon(item);
     const isUnread = !item.read_at;
 
     return (
@@ -106,7 +118,7 @@ const NotificationsScreen = ({ navigation, route }) => {
             </Text>
             {isUnread && <View style={styles.unreadDot} />}
           </View>
-          <Text style={styles.bodyText} numberOfLines={2}>
+          <Text style={styles.bodyText} numberOfLines={4}>
             {item.body}
           </Text>
           <Text style={styles.timeText}>{moment(item.created_at).fromNow()}</Text>

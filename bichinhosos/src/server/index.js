@@ -77,6 +77,9 @@ async function ensureReportClassificationColumns(dbPool) {
   await dbPool.query(`
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS category VARCHAR(50) NOT NULL DEFAULT 'abandoned';
     ALTER TABLE reports ADD COLUMN IF NOT EXISTS urgency VARCHAR(20) NOT NULL DEFAULT 'medium';
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolution_note TEXT;
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolution_photo_uri TEXT;
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
     CREATE INDEX IF NOT EXISTS idx_reports_category ON reports(category);
     CREATE INDEX IF NOT EXISTS idx_reports_urgency ON reports(urgency);
   `);
@@ -514,8 +517,9 @@ app.post('/api/reports', requireAuth, async (req, res) => {
 
 app.put('/api/reports/:id/status', requireAuth, requireAgency, async (req, res) => {
   try {
+    await reportSchemaReady;
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, resolution_note, resolution_photo_uri } = req.body;
     const agencyId = req.user.id;
 
     const report = await pool.query('SELECT * FROM reports WHERE id = $1', [id]);
@@ -523,7 +527,6 @@ app.put('/api/reports/:id/status', requireAuth, requireAgency, async (req, res) 
       return res.status(404).json({ message: 'Denúncia não encontrada.' });
     }
 
-    let updatedReport;
     const currentStatus = report.rows[0].status;
     const currentAgency = report.rows[0].assigned_agency_id;
 
@@ -532,8 +535,8 @@ app.put('/api/reports/:id/status', requireAuth, requireAgency, async (req, res) 
         if (currentStatus !== 'pending') {
           return res.status(400).json({ message: 'Este caso não está pendente para ser assumido.' });
         }
-        updatedReport = await pool.query(
-          'UPDATE reports SET status = $1, assigned_agency_id = $2 WHERE id = $3 RETURNING *',
+        await pool.query(
+          'UPDATE reports SET status = $1, assigned_agency_id = $2, updated_at = NOW() WHERE id = $3',
           ['in_progress', agencyId, id]
         );
         break;
@@ -542,31 +545,67 @@ app.put('/api/reports/:id/status', requireAuth, requireAgency, async (req, res) 
         if (currentStatus !== 'in_progress' || currentAgency !== agencyId) {
           return res.status(403).json({ message: 'Você não pode desistir de um caso que não é seu.' });
         }
-        updatedReport = await pool.query(
-          'UPDATE reports SET status = $1, assigned_agency_id = NULL WHERE id = $2 RETURNING *',
+        await pool.query(
+          'UPDATE reports SET status = $1, assigned_agency_id = NULL, updated_at = NOW() WHERE id = $2',
           ['pending', id]
         );
         break;
 
       case 'resolved':
-      case 'invalid':
+      case 'invalid': {
         if (currentStatus !== 'in_progress' || currentAgency !== agencyId) {
           return res.status(403).json({ message: 'Você não pode resolver um caso que não é seu.' });
         }
-        updatedReport = await pool.query(
-          'UPDATE reports SET status = $1 WHERE id = $2 RETURNING *',
-          [status, id]
+        const trimmedNote = typeof resolution_note === 'string' ? resolution_note.trim() : '';
+        const trimmedPhoto =
+          typeof resolution_photo_uri === 'string' && resolution_photo_uri.trim()
+            ? resolution_photo_uri.trim()
+            : null;
+
+        if (!trimmedNote && !trimmedPhoto) {
+          return res.status(400).json({
+            message: 'Informe uma nota ou foto de conclusão pública para finalizar o caso.',
+          });
+        }
+
+        await pool.query(
+          `UPDATE reports
+           SET status = $1,
+               resolution_note = $2,
+               resolution_photo_uri = $3,
+               resolved_at = NOW(),
+               updated_at = NOW()
+           WHERE id = $4`,
+          [status, trimmedNote || null, trimmedPhoto, id]
         );
         break;
+      }
 
       default:
         return res.status(400).json({ message: 'Status inválido fornecido.' });
     }
 
-    notifyReportStatusChange(pool, updatedReport.rows[0], status, req.user.name).catch((err) =>
-      console.error('Erro ao notificar atualização de status:', err.message)
+    const enrichedResult = await pool.query(
+      `SELECT r.*,
+              u.name as user_name,
+              u.profile_pic as user_avatar,
+              agency.name as agency_name,
+              (SELECT COUNT(*) FROM likes WHERE report_id = r.id) as likes_count,
+              (SELECT COUNT(*) FROM comments WHERE report_id = r.id) as comments_count
+       FROM reports r
+       LEFT JOIN users u ON r.user_id = u.id
+       LEFT JOIN users agency ON r.assigned_agency_id = agency.id
+       WHERE r.id = $1`,
+      [id]
     );
-    res.json({ report: updatedReport.rows[0] });
+
+    const updatedReport = enrichedResult.rows[0];
+    try {
+      await notifyReportStatusChange(pool, updatedReport, status, req.user.name);
+    } catch (err) {
+      console.error('Erro ao notificar atualização de status:', err.message);
+    }
+    res.json({ report: updatedReport });
 
   } catch (error) {
     console.error('Erro ao atualizar status:', error);
@@ -626,6 +665,7 @@ app.put('/api/reports/:id', requireAuth, async (req, res) => {
 
 app.get('/api/reports/:id', requireAuth, async (req, res) => {
   try {
+    await reportSchemaReady;
     const { id } = req.params;
     const reportResult = await pool.query(
       `SELECT r.*, 
