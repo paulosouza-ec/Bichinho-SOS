@@ -6,6 +6,86 @@ export const DEFAULT_MAP_CENTER = {
   longitude: -46.633308,
 };
 
+export async function searchAddressSuggestions(query, signal) {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`;
+  const response = await fetch(url, {
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'Bichinho-SOS/1.0',
+    },
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Falha ao pesquisar endereços (HTTP ${response.status}).`);
+  }
+
+  const data = await response.json();
+  if (!Array.isArray(data?.features)) {
+    throw new Error('Resposta inválida ao pesquisar endereços.');
+  }
+
+  const seen = new Set();
+  return data.features
+    .map((feature) => {
+      const properties = feature?.properties || {};
+      const coordinates = feature?.geometry?.coordinates;
+      const longitude = Number(coordinates?.[0]);
+      const latitude = Number(coordinates?.[1]);
+      const street = [properties.street, properties.housenumber]
+        .filter(Boolean)
+        .join(', ');
+      const primary = [properties.name, street]
+        .map((part) => (part ? String(part).trim() : ''))
+        .filter(
+          (part, index, parts) =>
+            part &&
+            parts.findIndex((value) => value.toLowerCase() === part.toLowerCase()) === index
+        )
+        .join(', ');
+      const city =
+        properties.city ||
+        properties.town ||
+        properties.village ||
+        properties.municipality ||
+        properties.county;
+      const parts = [
+        primary,
+        properties.district || properties.suburb,
+        city,
+        properties.state,
+        properties.country,
+      ]
+        .map((part) => (part ? String(part).trim() : ''))
+        .filter(Boolean);
+      const uniqueParts = parts.filter(
+        (part, index) =>
+          parts.findIndex((value) => value.toLowerCase() === part.toLowerCase()) === index
+      );
+
+      return {
+        label: uniqueParts.join(', '),
+        latitude,
+        longitude,
+      };
+    })
+    .filter(
+      (suggestion) =>
+        suggestion.label &&
+        Number.isFinite(suggestion.latitude) &&
+        suggestion.latitude >= -90 &&
+        suggestion.latitude <= 90 &&
+        Number.isFinite(suggestion.longitude) &&
+        suggestion.longitude >= -180 &&
+        suggestion.longitude <= 180
+    )
+    .filter((suggestion) => {
+      const key = `${suggestion.label.toLowerCase()}-${suggestion.latitude}-${suggestion.longitude}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 export function hasValidCoordinates(report) {
   return (
     report &&

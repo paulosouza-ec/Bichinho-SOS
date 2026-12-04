@@ -25,12 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReportBadges from '../components/ReportBadges';
 import ResolutionCard from '../components/ResolutionCard';
 import UserAvatar from '../components/UserAvatar';
-import LeafletMap from '../components/LeafletMap';
-import {
-  getMarkerColor,
-  hasValidCoordinates,
-  openInExternalMaps,
-} from '../utils/location';
+import { hasValidCoordinates } from '../utils/location';
 
 
 moment.locale('pt-br');
@@ -612,57 +607,30 @@ const refreshReport = useCallback(async () => {
                 <Text style={styles.infoText}>Tratado por: {report.agency_name}</Text>
             </View>
         )}
-        {report.location && (
-          <View style={styles.infoRow}>
-            <MaterialIcons name="location-on" size={16} color="#7f8c8d" />
-            <Text style={styles.infoText}>{report.location}</Text>
-          </View>
-        )}
-        {hasValidCoordinates(report) && (
-          <View style={styles.mapSection}>
-            <View style={styles.mapSectionHeader}>
-              <View style={styles.mapSectionTitleRow}>
-                <MaterialIcons name="map" size={17} color="#27ae60" />
-                <Text style={styles.mapSectionTitle}>Localização no Mapa</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.openMapsButton}
-                onPress={() =>
-                  openInExternalMaps(report.latitude, report.longitude, report.title)
-                }
-                activeOpacity={0.8}
-              >
-                <MaterialIcons name="directions" size={16} color="#27ae60" />
-                <Text style={styles.openMapsButtonText}>Abrir rota</Text>
-              </TouchableOpacity>
+        {(report.location || hasValidCoordinates(report)) && (
+          <TouchableOpacity
+            style={styles.locationLink}
+            onPress={() =>
+              navigation.navigate('Map', { user, focusReport: report })
+            }
+            disabled={!hasValidCoordinates(report)}
+            activeOpacity={0.8}
+          >
+            <MaterialIcons name="location-on" size={21} color="#27ae60" />
+            <View style={styles.locationLinkTextWrap}>
+              <Text style={styles.locationLinkAddress}>
+                {report.location || 'Local da denúncia'}
+              </Text>
+              <Text style={styles.locationLinkHint}>
+                {hasValidCoordinates(report)
+                  ? 'Toque para ver no mapa'
+                  : 'Coordenadas não disponíveis'}
+              </Text>
             </View>
-            <LeafletMap
-              mode="view"
-              initialCenter={{
-                latitude: Number(report.latitude),
-                longitude: Number(report.longitude),
-              }}
-              initialZoom={16}
-              markers={[
-                {
-                  id: report.id,
-                  latitude: Number(report.latitude),
-                  longitude: Number(report.longitude),
-                  color: getMarkerColor(report),
-                  urgency: report.urgency,
-                  status: report.status,
-                  isSelected: true,
-                },
-              ]}
-              focusLocation={{
-                latitude: Number(report.latitude),
-                longitude: Number(report.longitude),
-                zoom: 16,
-                ts: `${report.id}-${report.latitude}-${report.longitude}`,
-              }}
-              style={styles.detailMap}
-            />
-          </View>
+            {hasValidCoordinates(report) && (
+              <MaterialIcons name="map" size={20} color="#27ae60" />
+            )}
+          </TouchableOpacity>
         )}
         <Text style={styles.reportDescription}>{report.description}</Text>
         {report.photo_uri && (
@@ -1279,52 +1247,29 @@ const styles = StyleSheet.create({
   modalButtonDisabled: {
     opacity: 0.6,
   },
-  mapSection: {
-    marginTop: 12,
-    marginBottom: 4,
-    borderRadius: 12,
+  locationLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 14,
+    padding: 12,
+    backgroundColor: '#f3fbf6',
     borderWidth: 1,
-    borderColor: '#e5e9ec',
-    backgroundColor: '#f8fafb',
-    overflow: 'hidden',
+    borderColor: '#dceee2',
+    borderRadius: 10,
   },
-  mapSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eef1f4',
+  locationLinkTextWrap: {
+    flex: 1,
   },
-  mapSectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  mapSectionTitle: {
+  locationLinkAddress: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#2c3e50',
   },
-  openMapsButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#eafaf1',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-  },
-  openMapsButtonText: {
+  locationLinkHint: {
+    marginTop: 3,
     fontSize: 12,
-    fontWeight: '700',
     color: '#27ae60',
-  },
-  detailMap: {
-    width: '100%',
-    height: 190,
   },
 });
 

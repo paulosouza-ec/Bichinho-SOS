@@ -56,6 +56,7 @@ const MapScreen = ({ navigation, route }) => {
   const [selectedReportId, setSelectedReportId] = useState(null);
   const [userLocation, setUserLocation] = useState(null);
   const [focusLocation, setFocusLocation] = useState(null);
+  const focusReport = route?.params?.focusReport;
 
   const loadMapReports = useCallback(async () => {
     try {
@@ -74,13 +75,29 @@ const MapScreen = ({ navigation, route }) => {
         }
         return true;
       });
-      setReports(filtered);
+
+      let reportsToShow = filtered;
+      if (hasValidCoordinates(focusReport)) {
+        const matchingReport = filtered.find(
+          (item) => String(item.id) === String(focusReport.id)
+        );
+        const reportToFocus = matchingReport || focusReport;
+        if (!matchingReport) reportsToShow = [...filtered, reportToFocus];
+        setSelectedReportId(reportToFocus.id);
+        setFocusLocation({
+          latitude: Number(reportToFocus.latitude),
+          longitude: Number(reportToFocus.longitude),
+          zoom: 16,
+          ts: Date.now(),
+        });
+      }
+      setReports(reportsToShow);
     } catch (error) {
       Alert.alert('Erro', error.message || 'Não foi possível carregar as ocorrências no mapa.');
     } finally {
       setLoading(false);
     }
-  }, [quickFilter, selectedCategory, selectedUrgency]);
+  }, [focusReport, quickFilter, selectedCategory, selectedUrgency]);
 
   useFocusEffect(
     useCallback(() => {

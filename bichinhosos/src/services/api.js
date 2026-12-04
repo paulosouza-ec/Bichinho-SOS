@@ -6,7 +6,7 @@ import {
   saveTokens,
 } from './tokenStorage';
 
-const BASE_URL = 'http://192.168.0.117:3000';
+const BASE_URL = 'http://192.168.0.116:3000';
 
 // Configuração base da API
 const api = axios.create({
@@ -103,7 +103,7 @@ api.interceptors.response.use(
         }
         return Promise.reject(
           refreshError?.response?.data ||
-            refreshError || { message: 'Sessão expirada. Faça login novamente.' }
+          refreshError || { message: 'Sessão expirada. Faça login novamente.' }
         );
       }
     }

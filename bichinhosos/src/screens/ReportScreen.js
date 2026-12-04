@@ -11,6 +11,7 @@ import {
   ScrollView,
   ActivityIndicator,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Modal,
 } from 'react-native';
@@ -27,6 +28,7 @@ import {
   DEFAULT_MAP_CENTER,
   getCurrentCoordinates,
   reverseGeocodeAddress,
+  searchAddressSuggestions,
 } from '../utils/location';
 
 const VideoPreview = ({ uri }) => {
@@ -71,6 +73,9 @@ const ReportScreen = ({ navigation, route }) => {
       ? Number(reportToEdit.longitude)
       : null
   );
+  const [locationSuggestions, setLocationSuggestions] = useState([]);
+  const [searchingLocations, setSearchingLocations] = useState(false);
+  const [locationSearchError, setLocationSearchError] = useState('');
   const [locating, setLocating] = useState(false);
   const [mapPickerVisible, setMapPickerVisible] = useState(false);
   const [draftCoords, setDraftCoords] = useState(null);
@@ -86,6 +91,48 @@ const ReportScreen = ({ navigation, route }) => {
 
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const query = location.trim();
+    if (
+      isEditMode ||
+      (latitude !== null && longitude !== null) ||
+      query.length < 3
+    ) {
+      setLocationSuggestions([]);
+      setSearchingLocations(false);
+      setLocationSearchError('');
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setLocationSuggestions([]);
+    setSearchingLocations(true);
+    setLocationSearchError('');
+
+    const timeout = setTimeout(async () => {
+      try {
+        const suggestions = await searchAddressSuggestions(query, controller.signal);
+        if (active) setLocationSuggestions(suggestions);
+      } catch (error) {
+        if (active && error.name !== 'AbortError') {
+          console.error('Erro ao pesquisar endereços:', error);
+          setLocationSearchError(
+            'Não foi possível pesquisar endereços. Verifique sua conexão e tente novamente.'
+          );
+        }
+      } finally {
+        if (active) setSearchingLocations(false);
+      }
+    }, 700);
+
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [isEditMode, latitude, location, longitude]);
 
   const pickMedia = async () => {
     if (isEditMode) {
@@ -164,6 +211,17 @@ const ReportScreen = ({ navigation, route }) => {
       Alert.alert('Atenção', 'Título e descrição são obrigatórios.');
       return;
     }
+    if (
+      !isEditMode &&
+      location.trim() &&
+      (!Number.isFinite(latitude) || !Number.isFinite(longitude))
+    ) {
+      Alert.alert(
+        'Confirme a localização',
+        'Selecione um endereço sugerido ou marque o local no mapa/GPS antes de enviar.'
+      );
+      return;
+    }
     if (uploading) {
       Alert.alert('Aguarde', 'Por favor, espere o upload da mídia terminar.');
       return;
@@ -215,10 +273,30 @@ const ReportScreen = ({ navigation, route }) => {
   const applyCoordinates = async (coords) => {
     setLatitude(coords.latitude);
     setLongitude(coords.longitude);
-    if (!location.trim()) {
+    if (!isEditMode) {
+      const address = await reverseGeocodeAddress(coords.latitude, coords.longitude);
+      setLocation(address || '');
+    } else if (!location.trim()) {
       const address = await reverseGeocodeAddress(coords.latitude, coords.longitude);
       if (address) setLocation(address);
     }
+  };
+
+  const handleLocationChange = (value) => {
+    setLocation(value);
+    if (!isEditMode) {
+      setLatitude(null);
+      setLongitude(null);
+    }
+  };
+
+  const handleSelectAddress = (suggestion) => {
+    Keyboard.dismiss();
+    setLocation(suggestion.label);
+    setLatitude(suggestion.latitude);
+    setLongitude(suggestion.longitude);
+    setLocationSuggestions([]);
+    setLocationSearchError('');
   };
 
   const handleUseCurrentLocation = async () => {
@@ -561,11 +639,57 @@ const ReportScreen = ({ navigation, route }) => {
                   placeholder="Rua, bairro ou ponto de referência"
                   placeholderTextColor="#95a5a6"
                   value={location}
-                  onChangeText={setLocation}
+                  onChangeText={handleLocationChange}
                   onFocus={() => setFocusedField('location')}
                   onBlur={() => setFocusedField(null)}
                 />
               </View>
+
+              {!isEditMode && searchingLocations && (
+                <View style={styles.locationSearchStatus}>
+                  <ActivityIndicator size="small" color="#27ae60" />
+                  <Text style={styles.locationSearchStatusText}>Buscando endereços...</Text>
+                </View>
+              )}
+              {!isEditMode && !!locationSearchError && (
+                <Text style={styles.locationSearchMessage}>{locationSearchError}</Text>
+              )}
+              {!isEditMode && locationSuggestions.length > 0 && (
+                <>
+                  <View style={styles.locationSuggestions}>
+                    {locationSuggestions.map((suggestion) => (
+                      <TouchableOpacity
+                        key={`${suggestion.latitude}-${suggestion.longitude}-${suggestion.label}`}
+                        style={styles.locationSuggestion}
+                        onPress={() => handleSelectAddress(suggestion)}
+                        activeOpacity={0.75}
+                      >
+                        <MaterialIcons name="place" size={19} color="#27ae60" />
+                        <Text style={styles.locationSuggestionText}>{suggestion.label}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <Text style={styles.locationAttribution}>
+                    Dados de endereço © OpenStreetMap
+                  </Text>
+                </>
+              )}
+              {!isEditMode &&
+                location.trim().length >= 3 &&
+                !searchingLocations &&
+                !locationSearchError &&
+                locationSuggestions.length === 0 &&
+                latitude === null &&
+                longitude === null && (
+                  <Text style={styles.locationSearchMessage}>
+                    Nenhum endereço encontrado. Tente outro termo ou marque no mapa.
+                  </Text>
+                )}
+              {!isEditMode && (
+                <Text style={styles.locationSearchHint}>
+                  Selecione um endereço, use o GPS ou marque no mapa para confirmar o ponto.
+                </Text>
+              )}
 
               <View style={styles.locationActionsRow}>
                 <TouchableOpacity
@@ -1102,6 +1226,56 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#27ae60',
+  },
+  locationSearchStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  locationSearchStatusText: {
+    fontSize: 12,
+    color: '#576574',
+  },
+  locationSearchMessage: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 12,
+    color: '#7f8c8d',
+  },
+  locationSearchHint: {
+    marginTop: 8,
+    fontSize: 12,
+    color: '#7f8c8d',
+  },
+  locationSuggestions: {
+    marginTop: 4,
+    borderWidth: 1,
+    borderColor: '#dce1e7',
+    borderRadius: 10,
+    backgroundColor: '#fff',
+    overflow: 'hidden',
+  },
+  locationSuggestion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eef1f4',
+  },
+  locationSuggestionText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#2c3e50',
+  },
+  locationAttribution: {
+    marginTop: 4,
+    fontSize: 10,
+    color: '#7f8c8d',
+    textAlign: 'right',
   },
   miniMapBox: {
     marginTop: 10,
