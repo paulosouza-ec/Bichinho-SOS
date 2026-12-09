@@ -7,6 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "test": "node --test src/server/*.test.js src/server/modules/reports/*.test.js",
     "server": "node src/server/index.js",
     "db:init": "node src/server/db/init.js",
     "db:seed": "node src/server/db/seed.js",

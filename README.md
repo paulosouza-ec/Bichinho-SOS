@@ -41,3 +41,11 @@ Frontend: Desenvolvido em React Native com Expo, garantindo uma experiência de 
 Backend: Construído com Node.js e Express.js, fornecendo uma API RESTful para gerenciar dados de usuários, denúncias e interações.
 
 Banco de Dados: Utiliza PostgreSQL para persistência e gerenciamento dos dados da aplicação.
+
+### Organização do backend
+
+O backend segue uma estrutura de monólito modular. `src/server/index.js` configura a aplicação Express e registra os módulos; o domínio de denúncias está em `src/server/modules/reports/`, com rotas em `reports.routes.js` e regras auxiliares de validação, privacidade e preparação do schema em `reports.helpers.js`.
+
+### Testes
+
+Execute `npm test` na pasta `bichinhosos` para rodar os testes unitários das regras de denúncia e os testes de integração HTTP. A suíte também inclui um fluxo de integração com PostgreSQL; para habilitá-lo, defina `TEST_DATABASE_URL` para um banco dedicado cujo nome termine em `_test`. O teste aplica o schema e remove apenas os registros que criou. Sem essa variável, o fluxo PostgreSQL é ignorado.

@@ -116,6 +116,7 @@ test('Express API preserves anonymity for third parties while enabling owner tra
     [1, { id: 1, name: 'Maria', email: 'maria@test.com', user_type: 'common', profile_pic: 'maria.jpg' }],
     [2, { id: 2, name: 'João', email: 'joao@test.com', user_type: 'common', profile_pic: 'joao.jpg' }],
     [3, { id: 3, name: 'ONG Patas', email: 'ong@test.com', user_type: 'agency', profile_pic: 'ong.jpg' }],
+    [4, { id: 4, name: 'ONG Amiga', email: 'amiga@test.com', user_type: 'agency', profile_pic: 'amiga.jpg' }],
   ]);
   const reports = [];
   const notifications = [];
@@ -394,6 +395,31 @@ test('Express API preserves anonymity for third parties while enabling owner tra
   }
 
   try {
+    const agencyCreateRes = await request('/api/reports', {
+      method: 'POST',
+      userId: 3,
+      body: { title: 'Teste', description: 'Agência não pode denunciar' },
+    });
+    assert.equal(agencyCreateRes.status, 403);
+
+    const invalidCategoryRes = await request('/api/reports', {
+      method: 'POST',
+      userId: 1,
+      body: {
+        title: 'Teste',
+        description: 'Categoria inválida',
+        category: 'other',
+      },
+    });
+    assert.equal(invalidCategoryRes.status, 400);
+
+    const nonAgencyStatusRes = await request('/api/reports/1/status', {
+      method: 'PUT',
+      userId: 2,
+      body: { status: 'in_progress' },
+    });
+    assert.equal(nonAgencyStatusRes.status, 403);
+
     // 0. Invalid coordinates are rejected with 400
     const badCoordsRes = await request('/api/reports', {
       method: 'POST',
@@ -477,6 +503,20 @@ test('Express API preserves anonymity for third parties while enabling owner tra
     assert.equal(statusRes.data.report.user_name, null);
     assert.equal(statusRes.data.report.is_owner, false);
     assert.equal('author_user_id' in statusRes.data.report, false);
+
+    const otherAgencyResolveRes = await request('/api/reports/1/status', {
+      method: 'PUT',
+      userId: 4,
+      body: { status: 'resolved', resolution_note: 'Resgatado' },
+    });
+    assert.equal(otherAgencyResolveRes.status, 403);
+
+    const missingResolutionRes = await request('/api/reports/1/status', {
+      method: 'PUT',
+      userId: 3,
+      body: { status: 'resolved', resolution_note: '   ' },
+    });
+    assert.equal(missingResolutionRes.status, 400);
 
     const ownerNotif = notifications.find((n) => n.user_id === 1 && n.type === 'report_status');
     assert.ok(ownerNotif, 'Author of anonymous report should receive status notification');
