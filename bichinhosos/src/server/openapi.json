@@ -1,0 +1,1478 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Bichinho-SOS API",
+    "version": "1.0.0",
+    "description": "API REST do Bichinho-SOS para autenticação, denúncias de animais em risco, atendimento por agências e notificações."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor local padrão"
+    }
+  ],
+  "tags": [
+    { "name": "Autenticação" },
+    { "name": "Usuários" },
+    { "name": "Denúncias" },
+    { "name": "Agências" },
+    { "name": "Mídia" },
+    { "name": "Notificações" }
+  ],
+  "security": [{ "BearerAuth": [] }],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Cadastrar usuário ou agência",
+        "operationId": "register",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Conta criada e tokens emitidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Iniciar sessão",
+        "operationId": "login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sessão iniciada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Renovar tokens de acesso",
+        "operationId": "refreshSession",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RefreshTokenRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refresh token rotacionado e nova sessão emitida.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Encerrar sessão",
+        "operationId": "logout",
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RefreshTokenRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refresh token revogado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MessageResponse" }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Autenticação"],
+        "summary": "Obter usuário da sessão atual",
+        "operationId": "getCurrentUser",
+        "responses": {
+          "200": {
+            "description": "Usuário autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Solicitar código para redefinir senha",
+        "operationId": "requestPasswordReset",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EmailRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resposta genérica para não revelar se o e-mail está cadastrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MessageResponse" }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/verify-reset-code": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Verificar código de redefinição",
+        "operationId": "verifyPasswordResetCode",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResetCodeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Código válido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "valid": { "type": "boolean", "example": true } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Redefinir senha",
+        "operationId": "resetPassword",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ResetPasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Senha redefinida e sessões anteriores revogadas.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MessageResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/check-nickname": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Verificar disponibilidade de apelido",
+        "operationId": "checkNickname",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/NicknameRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Disponibilidade e validade do apelido.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NicknameAvailability" }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/users/{id}/profile": {
+      "parameters": [{ "$ref": "#/components/parameters/UserId" }],
+      "get": {
+        "tags": ["Usuários"],
+        "summary": "Obter perfil",
+        "operationId": "getUserProfile",
+        "responses": {
+          "200": {
+            "description": "Perfil. Campos privados só são incluídos para o próprio usuário.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["Usuários"],
+        "summary": "Atualizar o próprio perfil",
+        "operationId": "updateUserProfile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProfileUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Perfil atualizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/users/{id}/change-password": {
+      "parameters": [{ "$ref": "#/components/parameters/UserId" }],
+      "post": {
+        "tags": ["Usuários"],
+        "summary": "Alterar senha",
+        "operationId": "changePassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChangePasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Senha alterada e tokens renovados.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChangePasswordResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/users/{id}/reports": {
+      "parameters": [{ "$ref": "#/components/parameters/UserId" }],
+      "get": {
+        "tags": ["Denúncias"],
+        "summary": "Listar denúncias de um usuário",
+        "operationId": "getUserReports",
+        "responses": {
+          "200": {
+            "description": "Denúncias do usuário, respeitando o anonimato.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReportsResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/users/{id}/stats": {
+      "parameters": [{ "$ref": "#/components/parameters/UserId" }],
+      "get": {
+        "tags": ["Usuários"],
+        "summary": "Obter estatísticas públicas do usuário",
+        "operationId": "getUserStats",
+        "responses": {
+          "200": {
+            "description": "Estatísticas de participação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stats": { "$ref": "#/components/schemas/UserStats" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/users/{id}/achievements": {
+      "parameters": [{ "$ref": "#/components/parameters/UserId" }],
+      "get": {
+        "tags": ["Usuários"],
+        "summary": "Listar conquistas do usuário",
+        "operationId": "getUserAchievements",
+        "responses": {
+          "200": {
+            "description": "Conquistas e estado de desbloqueio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "achievements": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Achievement" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/users/push-token": {
+      "post": {
+        "tags": ["Notificações"],
+        "summary": "Registrar token de push",
+        "operationId": "registerPushToken",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PushTokenRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token registrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MessageResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "delete": {
+        "tags": ["Notificações"],
+        "summary": "Remover token de push",
+        "operationId": "unregisterPushToken",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "token": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token removido.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MessageResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "tags": ["Denúncias"],
+        "summary": "Listar e filtrar denúncias",
+        "operationId": "listReports",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": { "type": "integer" },
+            "description": "Filtra por autor; denúncias anônimas só aparecem ao próprio autor."
+          },
+          {
+            "name": "assignedAgencyId",
+            "in": "query",
+            "schema": { "oneOf": [{ "type": "integer" }, { "type": "string", "enum": ["me"] }] }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["anonymous", "identified"] }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": { "$ref": "#/components/schemas/ReportStatus" }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": { "$ref": "#/components/schemas/ReportCategory" }
+          },
+          {
+            "name": "urgency",
+            "in": "query",
+            "schema": { "$ref": "#/components/schemas/Urgency" }
+          },
+          {
+            "name": "searchTerm",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "Busca no título e na descrição."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["recent", "priority"] }
+          },
+          {
+            "name": "hasCoordinates",
+            "in": "query",
+            "schema": { "type": "boolean" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de denúncias.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReportsResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Denúncias"],
+        "summary": "Criar denúncia",
+        "operationId": "createReport",
+        "description": "Contas de agência não podem criar denúncias.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateReportRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Denúncia criada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReportResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/reports/popular": {
+      "get": {
+        "tags": ["Denúncias"],
+        "summary": "Listar denúncias populares em aberto",
+        "operationId": "getPopularReports",
+        "responses": {
+          "200": {
+            "description": "Até dez denúncias ordenadas por engajamento.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReportsResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/reports/stats/agency": {
+      "get": {
+        "tags": ["Agências"],
+        "summary": "Obter estatísticas de atendimento",
+        "operationId": "getAgencyStats",
+        "description": "Disponível apenas para contas de agência.",
+        "responses": {
+          "200": {
+            "description": "Totais de casos por estado e prioridade.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stats": { "$ref": "#/components/schemas/AgencyStats" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/reports/{reportId}/agency-notes": {
+      "parameters": [{ "$ref": "#/components/parameters/ReportPathId" }],
+      "get": {
+        "tags": ["Agências"],
+        "summary": "Listar notas internas da agência",
+        "operationId": "getAgencyNotes",
+        "description": "Disponível apenas para contas de agência.",
+        "responses": {
+          "200": {
+            "description": "Notas internas da ocorrência.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notes": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/AgencyNote" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "post": {
+        "tags": ["Agências"],
+        "summary": "Adicionar nota interna",
+        "operationId": "addAgencyNote",
+        "description": "Disponível apenas para contas de agência.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AgencyNoteRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Nota adicionada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "note": { "$ref": "#/components/schemas/AgencyNote" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/reports/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/ReportId" }],
+      "put": {
+        "tags": ["Agências"],
+        "summary": "Atualizar estado da denúncia",
+        "operationId": "updateReportStatus",
+        "description": "Disponível apenas para agências. Casos finalizados exigem nota ou foto pública de resolução.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ReportStatusUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estado atualizado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReportResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/reports/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/ReportId" }],
+      "get": {
+        "tags": ["Denúncias"],
+        "summary": "Obter denúncia por ID",
+        "operationId": "getReport",
+        "responses": {
+          "200": {
+            "description": "Detalhes da denúncia, com dados do autor anonimizados quando necessário.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReportResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["Denúncias"],
+        "summary": "Editar denúncia própria",
+        "operationId": "updateReport",
+        "description": "O autor pode editar a denúncia durante a primeira hora após a criação.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateReportRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Denúncia atualizada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReportResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Denúncias"],
+        "summary": "Excluir denúncia própria",
+        "operationId": "deleteReport",
+        "responses": {
+          "200": {
+            "description": "Denúncia excluída.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/reports/{id}/like": {
+      "parameters": [{ "$ref": "#/components/parameters/ReportId" }],
+      "post": {
+        "tags": ["Denúncias"],
+        "summary": "Curtir ou remover curtida",
+        "operationId": "toggleReportLike",
+        "responses": {
+          "200": {
+            "description": "Estado atualizado da curtida.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LikeResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/reports/{id}/comments": {
+      "parameters": [{ "$ref": "#/components/parameters/ReportId" }],
+      "get": {
+        "tags": ["Denúncias"],
+        "summary": "Listar comentários",
+        "operationId": "getReportComments",
+        "responses": {
+          "200": {
+            "description": "Comentários da denúncia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Comment" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Denúncias"],
+        "summary": "Adicionar comentário ou resposta",
+        "operationId": "addReportComment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateCommentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comentário criado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": { "$ref": "#/components/schemas/Comment" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/reports/{id}/likes/check": {
+      "parameters": [{ "$ref": "#/components/parameters/ReportId" }],
+      "get": {
+        "tags": ["Denúncias"],
+        "summary": "Verificar curtida do usuário atual",
+        "operationId": "checkReportLike",
+        "responses": {
+          "200": {
+            "description": "Estado atual da curtida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "liked": { "type": "boolean" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/reports/{id}/likes/count": {
+      "parameters": [{ "$ref": "#/components/parameters/ReportId" }],
+      "get": {
+        "tags": ["Denúncias"],
+        "summary": "Contar curtidas",
+        "operationId": "getReportLikesCount",
+        "responses": {
+          "200": {
+            "description": "Total de curtidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "count": { "type": "integer" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/reports/{reportId}/comments/{commentId}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/ReportPathId" },
+        { "$ref": "#/components/parameters/CommentId" }
+      ],
+      "put": {
+        "tags": ["Denúncias"],
+        "summary": "Editar comentário próprio",
+        "operationId": "editReportComment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EditCommentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Comentário atualizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": { "$ref": "#/components/schemas/Comment" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "delete": {
+        "tags": ["Denúncias"],
+        "summary": "Excluir comentário próprio",
+        "operationId": "deleteReportComment",
+        "responses": {
+          "200": {
+            "description": "Comentário excluído.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/upload": {
+      "post": {
+        "tags": ["Mídia"],
+        "summary": "Enviar foto ou vídeo",
+        "operationId": "uploadMedia",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["media"],
+                "properties": {
+                  "media": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mídia enviada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UploadResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": ["Notificações"],
+        "summary": "Listar notificações do usuário atual",
+        "operationId": "getNotifications",
+        "responses": {
+          "200": {
+            "description": "Até 50 notificações e total não lido.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NotificationsResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/notifications/read-all": {
+      "patch": {
+        "tags": ["Notificações"],
+        "summary": "Marcar todas as notificações como lidas",
+        "operationId": "markAllNotificationsRead",
+        "responses": {
+          "200": {
+            "description": "Notificações atualizadas.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/notifications/{id}/read": {
+      "parameters": [{ "$ref": "#/components/parameters/NotificationId" }],
+      "patch": {
+        "tags": ["Notificações"],
+        "summary": "Marcar notificação como lida",
+        "operationId": "markNotificationRead",
+        "responses": {
+          "200": {
+            "description": "Notificação atualizada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notification": { "$ref": "#/components/schemas/Notification" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Informe o access token JWT retornado pelo login ou refresh."
+      }
+    },
+    "parameters": {
+      "UserId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer" }
+      },
+      "ReportId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer" }
+      },
+      "ReportPathId": {
+        "name": "reportId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer" }
+      },
+      "CommentId": {
+        "name": "commentId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer" }
+      },
+      "NotificationId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer" }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Requisição inválida.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Autenticação ausente, inválida ou expirada.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Ação não permitida para este usuário ou agência.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Recurso não encontrado.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Erro interno do servidor.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": { "message": { "type": "string" } }
+      },
+      "MessageResponse": {
+        "type": "object",
+        "properties": { "message": { "type": "string" } }
+      },
+      "SuccessResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "format": "password" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "user_type": { "type": "string", "enum": ["common", "agency"], "default": "common" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "format": "password" },
+          "phone": { "type": "string" },
+          "nickname": { "type": "string" },
+          "profile_pic": { "type": "string", "format": "uri" },
+          "organization_name": { "type": "string" },
+          "cnpj": { "type": "string" },
+          "address": { "type": "string" }
+        },
+        "description": "Para usuários comuns, informe name e nickname. Para agências, use user_type=agency e informe organization_name, cnpj e address."
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string", "nullable": true },
+          "nickname": { "type": "string", "nullable": true },
+          "profile_pic": { "type": "string", "nullable": true },
+          "bio": { "type": "string", "nullable": true },
+          "user_type": { "type": "string", "enum": ["common", "agency"] },
+          "organization_name": { "type": "string", "nullable": true },
+          "cnpj": { "type": "string", "nullable": true },
+          "address": { "type": "string", "nullable": true }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "user": { "$ref": "#/components/schemas/User" },
+          "accessToken": { "type": "string" },
+          "refreshToken": { "type": "string" }
+        }
+      },
+      "RefreshTokenRequest": {
+        "type": "object",
+        "required": ["refreshToken"],
+        "properties": { "refreshToken": { "type": "string" } }
+      },
+      "EmailRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": { "email": { "type": "string", "format": "email" } }
+      },
+      "ResetCodeRequest": {
+        "type": "object",
+        "required": ["email", "code"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "code": { "type": "string", "minLength": 6, "maxLength": 6 }
+        }
+      },
+      "ResetPasswordRequest": {
+        "type": "object",
+        "required": ["email", "code", "newPassword"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "code": { "type": "string", "minLength": 6, "maxLength": 6 },
+          "newPassword": { "type": "string", "format": "password" }
+        }
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "required": ["currentPassword", "newPassword"],
+        "properties": {
+          "currentPassword": { "type": "string", "format": "password" },
+          "newPassword": { "type": "string", "format": "password" }
+        }
+      },
+      "ChangePasswordResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/MessageResponse" },
+          {
+            "type": "object",
+            "properties": {
+              "accessToken": { "type": "string" },
+              "refreshToken": { "type": "string" }
+            }
+          }
+        ]
+      },
+      "NicknameRequest": {
+        "type": "object",
+        "required": ["nickname"],
+        "properties": { "nickname": { "type": "string" } }
+      },
+      "NicknameAvailability": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "boolean" },
+          "valid": { "type": "boolean" },
+          "message": { "type": "string" }
+        }
+      },
+      "ProfileUpdate": {
+        "type": "object",
+        "properties": {
+          "bio": { "type": "string", "nullable": true },
+          "profile_pic": { "type": "string", "nullable": true },
+          "name": { "type": "string" },
+          "nickname": { "type": "string" },
+          "phone": { "type": "string" }
+        },
+        "minProperties": 1
+      },
+      "ReportStatus": {
+        "type": "string",
+        "enum": ["pending", "in_progress", "resolved", "invalid"]
+      },
+      "ReportCategory": {
+        "type": "string",
+        "enum": ["injured", "abuse", "abandoned", "puppies_at_risk"]
+      },
+      "Urgency": {
+        "type": "string",
+        "enum": ["high", "medium", "low"]
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "user_id": { "type": "integer", "nullable": true },
+          "assigned_agency_id": { "type": "integer", "nullable": true },
+          "user_name": { "type": "string", "nullable": true },
+          "user_avatar": { "type": "string", "nullable": true },
+          "agency_name": { "type": "string", "nullable": true },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "location": { "type": "string", "nullable": true },
+          "latitude": { "type": "number", "format": "double", "nullable": true },
+          "longitude": { "type": "number", "format": "double", "nullable": true },
+          "is_anonymous": { "type": "boolean" },
+          "is_owner": { "type": "boolean" },
+          "photo_uri": { "type": "string", "nullable": true },
+          "media_type": { "type": "string", "nullable": true },
+          "category": { "$ref": "#/components/schemas/ReportCategory" },
+          "urgency": { "$ref": "#/components/schemas/Urgency" },
+          "status": { "$ref": "#/components/schemas/ReportStatus" },
+          "resolution_note": { "type": "string", "nullable": true },
+          "resolution_photo_uri": { "type": "string", "nullable": true },
+          "resolved_at": { "type": "string", "format": "date-time", "nullable": true },
+          "likes_count": { "type": "integer" },
+          "comments_count": { "type": "integer" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ReportsResponse": {
+        "type": "object",
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Report" }
+          }
+        }
+      },
+      "ReportResponse": {
+        "type": "object",
+        "properties": { "report": { "$ref": "#/components/schemas/Report" } }
+      },
+      "CreateReportRequest": {
+        "type": "object",
+        "required": ["title", "description"],
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "location": { "type": "string", "nullable": true },
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+          "isAnonymous": { "type": "boolean", "default": false },
+          "media_url": { "type": "string", "format": "uri" },
+          "media_type": { "type": "string" },
+          "category": { "$ref": "#/components/schemas/ReportCategory" },
+          "urgency": { "$ref": "#/components/schemas/Urgency" }
+        },
+        "description": "Latitude e longitude devem ser enviadas juntas."
+      },
+      "UpdateReportRequest": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "location": { "type": "string", "nullable": true },
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+          "category": { "$ref": "#/components/schemas/ReportCategory" },
+          "urgency": { "$ref": "#/components/schemas/Urgency" }
+        }
+      },
+      "ReportStatusUpdate": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "$ref": "#/components/schemas/ReportStatus" },
+          "resolution_note": { "type": "string" },
+          "resolution_photo_uri": { "type": "string", "format": "uri" }
+        }
+      },
+      "LikeResponse": {
+        "type": "object",
+        "properties": { "liked": { "type": "boolean" } }
+      },
+      "CreateCommentRequest": {
+        "type": "object",
+        "required": ["content"],
+        "properties": {
+          "content": { "type": "string" },
+          "parentId": { "type": "integer", "nullable": true }
+        }
+      },
+      "EditCommentRequest": {
+        "type": "object",
+        "required": ["content"],
+        "properties": { "content": { "type": "string" } }
+      },
+      "Comment": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "report_id": { "type": "integer" },
+          "user_id": { "type": "integer" },
+          "user_name": { "type": "string" },
+          "user_avatar": { "type": "string", "nullable": true },
+          "content": { "type": "string" },
+          "parent_id": { "type": "integer", "nullable": true },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AgencyNoteRequest": {
+        "type": "object",
+        "required": ["content"],
+        "properties": { "content": { "type": "string" } }
+      },
+      "AgencyNote": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "report_id": { "type": "integer" },
+          "user_id": { "type": "integer" },
+          "user_name": { "type": "string" },
+          "user_avatar": { "type": "string", "nullable": true },
+          "content": { "type": "string" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UserStats": {
+        "type": "object",
+        "properties": {
+          "reportsCount": { "type": "integer" },
+          "likesReceived": { "type": "integer" },
+          "commentsCount": { "type": "integer" }
+        }
+      },
+      "AgencyStats": {
+        "type": "object",
+        "properties": {
+          "pending": { "type": "integer" },
+          "inProgress": { "type": "integer" },
+          "resolved": { "type": "integer" },
+          "total": { "type": "integer" },
+          "highUrgency": { "type": "integer" },
+          "myCases": { "type": "integer" }
+        }
+      },
+      "Achievement": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "icon": { "type": "string" },
+          "earned": { "type": "boolean" }
+        }
+      },
+      "PushTokenRequest": {
+        "type": "object",
+        "required": ["token"],
+        "properties": {
+          "token": { "type": "string" },
+          "platform": { "type": "string" }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "report_id": { "type": "integer", "nullable": true },
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "data": { "type": "object", "nullable": true, "additionalProperties": true },
+          "read_at": { "type": "string", "format": "date-time", "nullable": true },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "NotificationsResponse": {
+        "type": "object",
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Notification" }
+          },
+          "unreadCount": { "type": "integer" }
+        }
+      },
+      "UploadResponse": {
+        "type": "object",
+        "properties": {
+          "media_url": { "type": "string", "format": "uri" },
+          "media_type": { "type": "string", "enum": ["image", "video", "raw"] }
+        }
+      }
+    }
+  }
+}

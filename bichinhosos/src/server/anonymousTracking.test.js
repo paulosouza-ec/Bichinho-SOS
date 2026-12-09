@@ -395,6 +395,14 @@ test('Express API preserves anonymity for third parties while enabling owner tra
   }
 
   try {
+    const openApiResponse = await fetch(`${baseUrl}/api-docs.json`);
+    assert.equal(openApiResponse.status, 200);
+    assert.equal((await openApiResponse.json()).openapi, '3.0.3');
+
+    const swaggerUiResponse = await fetch(`${baseUrl}/api-docs`);
+    assert.equal(swaggerUiResponse.status, 200);
+    assert.match(await swaggerUiResponse.text(), /swagger-ui/i);
+
     const agencyCreateRes = await request('/api/reports', {
       method: 'POST',
       userId: 3,

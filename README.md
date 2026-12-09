@@ -42,6 +42,8 @@ Backend: Construído com Node.js e Express.js, fornecendo uma API RESTful para g
 
 Banco de Dados: Utiliza PostgreSQL para persistência e gerenciamento dos dados da aplicação.
 
+Documentação da API: Especificação OpenAPI 3 disponível em `bichinhosos/src/server/openapi.json`. Com o backend ativo, a interface interativa Swagger UI fica em `/api-docs` e o JSON em `/api-docs.json`.
+
 ### Organização do backend
 
 O backend segue uma estrutura de monólito modular. `src/server/index.js` configura a aplicação Express e registra os módulos; o domínio de denúncias está em `src/server/modules/reports/`, com rotas em `reports.routes.js` e regras auxiliares de validação, privacidade e preparação do schema em `reports.helpers.js`.

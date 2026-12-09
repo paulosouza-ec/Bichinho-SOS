@@ -4,8 +4,10 @@ const express = require('express');
 const { Pool } = require('pg');
 const bodyParser = require('body-parser');
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
+const openApiSpec = require('./openapi.json');
 const { sendResetCodeEmail } = require('./emailService');
 const {
   ensureRefreshTokensTable,
@@ -65,6 +67,9 @@ app.use(cors({
 }));
 app.use(bodyParser.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.get('/api-docs.json', (req, res) => res.json(openApiSpec));
+app.get(/^\/api-docs$/, (req, res) => res.redirect('/api-docs/'));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 app.use(reportsRouter);
 
 // Garante tabela de refresh tokens antes de atender requisições que dependam dela
