@@ -33,6 +33,7 @@ import NotificationsScreen from './src/screens/NotificationsScreen';
 import EditProfileScreen from './src/screens/EditProfileScreen';
 import AchievementsScreen from './src/screens/AchievementsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
+import EducationalGuideScreen from './src/screens/EducationalGuideScreen';
 import HowToUseScreen from './src/screens/HowToUseScreen';
 import MapScreen from './src/screens/MapScreen';
 
@@ -198,6 +199,13 @@ function DrawerNavigator({ route }) {
         initialParams={{ user }}
         options={{
           drawerIcon: ({ color, size }) => <MaterialIcons name="settings" size={size} color={color} />,
+        }}
+      />
+      <Drawer.Screen
+        name="Base Educacional"
+        component={EducationalGuideScreen}
+        options={{
+          drawerIcon: ({ color, size }) => <MaterialIcons name="menu-book" size={size} color={color} />,
         }}
       />
       <Drawer.Screen

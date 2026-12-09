@@ -35,6 +35,15 @@ Usuários podem editar e excluir seus próprios comentários, dando total contro
 
 Detalhes da Denúncia: Uma tela dedicada exibe todas as informações de uma denúncia, incluindo a imagem, descrição completa, e a seção de comentários.
 
+📚 Base Educacional e Contatos
+Guias por situação: Orientações gerais para abandono, suspeita de maus-tratos, fauna silvestre, filhotes em risco e acidentes.
+
+Primeiros cuidados: Recomendações conservadoras de segurança, com aviso de que o conteúdo não substitui atendimento veterinário ou orientação das autoridades.
+
+Busca regional: Permite informar cidade/estado ou autorizar o uso da localização atual para abrir buscas de clínicas, ONGs, resgate e serviços públicos em mapas. Os resultados externos não são verificados pelo app; a tela também oferece links para recursos oficiais do IBAMA.
+
+A base fica em uma seção própria do menu lateral, separada da tela “Como Usar”.
+
 🛠️ Arquitetura e Tecnologias
 Frontend: Desenvolvido em React Native com Expo, garantindo uma experiência de usuário fluida e multiplataforma (iOS/Android).
 
