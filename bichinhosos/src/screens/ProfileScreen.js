@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -24,11 +25,11 @@ import 'moment/locale/pt-br';
 moment.locale('pt-br');
 
 const statusMap = {
-  pending: { text: 'Pendente', color: '#f39c12' },
-  seen: { text: 'Visualizado', color: '#3498db' },
-  in_progress: { text: 'Em Andamento', color: '#9b59b6' },
-  resolved: { text: 'Resolvido', color: '#2ecc71' },
-  invalid: { text: 'Inválido', color: '#e74c3c' },
+  pending: { text: 'Pendente', color: COLORS.warningAccent },
+  seen: { text: 'Visualizado', color: COLORS.secondary },
+  in_progress: { text: 'Em Andamento', color: COLORS.purple },
+  resolved: { text: 'Resolvido', color: COLORS.primary },
+  invalid: { text: 'Inválido', color: COLORS.dangerAccent },
 };
 
 const ProfileScreen = ({ navigation, route }) => {
@@ -180,11 +181,11 @@ const ProfileScreen = ({ navigation, route }) => {
     <View style={[styles.topHeader, { paddingTop: insets.top + 10 }]}>
       {isStackScreen ? (
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={22} color="#2c3e50" />
+          <MaterialIcons name="arrow-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
       ) : (
         <View style={styles.headerBadgeIcon}>
-          <MaterialIcons name="pets" size={22} color="#27ae60" />
+          <MaterialIcons name="pets" size={22} color={COLORS.primary} />
         </View>
       )}
 
@@ -194,7 +195,7 @@ const ProfileScreen = ({ navigation, route }) => {
       </View>
 
       <TouchableOpacity onPress={handleLogout} style={styles.headerLogoutButton}>
-        <MaterialIcons name="logout" size={20} color="#c0392b" />
+        <MaterialIcons name="logout" size={20} color={COLORS.danger} />
       </TouchableOpacity>
     </View>
   );
@@ -274,7 +275,7 @@ const ProfileScreen = ({ navigation, route }) => {
               <MaterialIcons
                 name={tab.icon}
                 size={16}
-                color={isActive ? '#fff' : '#2c3e50'}
+                color={isActive ? '#fff' : COLORS.text}
                 style={styles.filterChipIcon}
               />
               <Text style={[styles.filterChipText, isActive && styles.activeFilterChipText]}>
@@ -295,7 +296,7 @@ const ProfileScreen = ({ navigation, route }) => {
       thumbnailUrl = parts.join('.') + '.jpg';
     }
 
-    const statusInfo = statusMap[item.status] || { text: 'N/A', color: '#7f8c8d' };
+    const statusInfo = statusMap[item.status] || { text: 'N/A', color: COLORS.textMuted };
 
     return (
       <TouchableOpacity
@@ -331,14 +332,14 @@ const ProfileScreen = ({ navigation, route }) => {
 
           <View style={styles.reportFooter}>
             <View style={styles.dateRow}>
-              <MaterialIcons name="today" size={14} color="#7f8c8d" />
+              <MaterialIcons name="today" size={14} color={COLORS.textMuted} />
               <Text style={styles.reportDate}>{moment(item.created_at).format('DD/MM/YYYY')}</Text>
               {item.is_anonymous && (
                 <>
                   <MaterialIcons
                     name="visibility-off"
                     size={14}
-                    color="#7f8c8d"
+                    color={COLORS.textMuted}
                     style={{ marginLeft: 10 }}
                   />
                   <Text style={styles.reportDate}>Anônima</Text>
@@ -353,7 +354,7 @@ const ProfileScreen = ({ navigation, route }) => {
                 onPress={() => deleteReport(item.id)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <MaterialIcons name="delete-outline" size={18} color="#c0392b" />
+                <MaterialIcons name="delete-outline" size={18} color={COLORS.danger} />
               </TouchableOpacity>
             </View>
           </View>
@@ -372,7 +373,7 @@ const ProfileScreen = ({ navigation, route }) => {
           ) : (
             <View style={styles.emptyCard}>
               <View style={styles.emptyIconBadge}>
-                <MaterialIcons name="campaign" size={32} color="#27ae60" />
+                <MaterialIcons name="campaign" size={32} color={COLORS.primary} />
               </View>
               <Text style={styles.emptyTitle}>Nenhuma denúncia ainda</Text>
               <Text style={styles.emptyText}>
@@ -406,7 +407,7 @@ const ProfileScreen = ({ navigation, route }) => {
                   <MaterialIcons
                     name={item.icon}
                     size={26}
-                    color={item.earned ? '#27ae60' : '#95a5a6'}
+                    color={item.earned ? COLORS.primary : COLORS.textMuted}
                   />
                 </View>
                 <Text style={styles.badgeName}>{item.name}</Text>
@@ -431,7 +432,7 @@ const ProfileScreen = ({ navigation, route }) => {
             <Text style={[styles.infoCardTitle, { marginBottom: 0 }]}>Biografia</Text>
             {!isEditingBio && (
               <TouchableOpacity style={styles.editChip} onPress={() => setIsEditingBio(true)}>
-                <MaterialIcons name="edit" size={14} color="#2c3e50" />
+                <MaterialIcons name="edit" size={14} color={COLORS.text} />
                 <Text style={styles.editChipText}>Editar</Text>
               </TouchableOpacity>
             )}
@@ -445,7 +446,7 @@ const ProfileScreen = ({ navigation, route }) => {
                 onChangeText={setBio}
                 multiline
                 placeholder="Escreva algo sobre você..."
-                placeholderTextColor="#95a5a6"
+                placeholderTextColor={COLORS.textMuted}
                 maxLength={200}
               />
               <View style={styles.bioButtons}>
@@ -473,12 +474,12 @@ const ProfileScreen = ({ navigation, route }) => {
         <View style={styles.infoCard}>
           <Text style={styles.infoCardTitle}>Detalhes da conta</Text>
           <View style={styles.detailRow}>
-            <MaterialIcons name="email" size={18} color="#27ae60" />
+            <MaterialIcons name="email" size={18} color={COLORS.primary} />
             <Text style={styles.detailText}>{user?.email || 'Não informado'}</Text>
           </View>
           {user?.nickname && (
             <View style={[styles.detailRow, { marginBottom: 0 }]}>
-              <MaterialIcons name="alternate-email" size={18} color="#27ae60" />
+              <MaterialIcons name="alternate-email" size={18} color={COLORS.primary} />
               <Text style={styles.detailText}>{user.nickname}</Text>
             </View>
           )}
@@ -492,7 +493,7 @@ const ProfileScreen = ({ navigation, route }) => {
       <View style={styles.container}>
         {renderTopBar()}
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#27ae60" />
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       </View>
     );
@@ -505,7 +506,7 @@ const ProfileScreen = ({ navigation, route }) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) + 16 }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={['#27ae60']} />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[COLORS.primary]} />
         }
       >
         {renderProfileCard()}
@@ -513,7 +514,7 @@ const ProfileScreen = ({ navigation, route }) => {
         {renderTabContent()}
 
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.85}>
-          <MaterialIcons name="logout" size={20} color="#c0392b" />
+          <MaterialIcons name="logout" size={20} color={COLORS.danger} />
           <Text style={styles.logoutButtonText}>Sair da Conta</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -524,7 +525,7 @@ const ProfileScreen = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   loadingContainer: {
     flex: 1,
@@ -539,13 +540,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: COLORS.border,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -553,7 +554,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -563,18 +564,18 @@ const styles = StyleSheet.create({
   },
   topHeaderSubtitle: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   topHeaderTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   headerLogoutButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#fdecea',
+    backgroundColor: COLORS.dangerSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -598,7 +599,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: '#2c3e50',
+    backgroundColor: COLORS.text,
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -617,11 +618,11 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   userNickname: {
     fontSize: 14,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   quickStatsRow: {
@@ -632,7 +633,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: COLORS.background,
   },
   quickStatItem: {
     flex: 1,
@@ -641,17 +642,17 @@ const styles = StyleSheet.create({
   quickStatValue: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#27ae60',
+    color: COLORS.primary,
   },
   quickStatLabel: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   statDivider: {
     width: 1,
     height: 28,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: COLORS.background,
   },
   filterContainer: {
     paddingHorizontal: 20,
@@ -668,17 +669,17 @@ const styles = StyleSheet.create({
     marginRight: 10,
     elevation: 1,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: COLORS.border,
   },
   activeFilterChip: {
-    backgroundColor: '#2c3e50',
-    borderColor: '#2c3e50',
+    backgroundColor: COLORS.text,
+    borderColor: COLORS.text,
   },
   filterChipIcon: {
     marginRight: 6,
   },
   filterChipText: {
-    color: '#2c3e50',
+    color: COLORS.text,
     fontWeight: '600',
     fontSize: 13,
   },
@@ -692,7 +693,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 12,
   },
   reportItem: {
@@ -709,7 +710,7 @@ const styles = StyleSheet.create({
   mediaPreview: {
     width: '100%',
     height: 140,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: COLORS.border,
   },
   previewImage: {
     width: '100%',
@@ -733,7 +734,7 @@ const styles = StyleSheet.create({
   reportTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     flex: 1,
     marginRight: 8,
   },
@@ -750,7 +751,7 @@ const styles = StyleSheet.create({
   },
   reportDescription: {
     fontSize: 14,
-    color: '#555',
+    color: COLORS.textSecondary,
     lineHeight: 20,
     marginBottom: 10,
   },
@@ -759,7 +760,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: COLORS.background,
     paddingTop: 10,
   },
   dateRow: {
@@ -768,7 +769,7 @@ const styles = StyleSheet.create({
   },
   reportDate: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginLeft: 5,
   },
   reportActions: {
@@ -776,13 +777,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   viewButtonText: {
-    color: '#27ae60',
+    color: COLORS.primary,
     fontWeight: 'bold',
     fontSize: 13,
     marginRight: 12,
   },
   deleteIconButton: {
-    backgroundColor: '#fdecea',
+    backgroundColor: COLORS.dangerSoft,
     padding: 6,
     borderRadius: 16,
   },
@@ -797,7 +798,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -805,11 +806,11 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 4,
   },
   emptyText: {
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 18,
@@ -818,7 +819,7 @@ const styles = StyleSheet.create({
   createButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 12,
@@ -853,23 +854,23 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
   },
   badgeIconCircleEarned: {
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
   },
   badgeName: {
     fontWeight: 'bold',
     fontSize: 14,
-    color: '#2c3e50',
+    color: COLORS.text,
     textAlign: 'center',
   },
   badgeDescription: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textAlign: 'center',
     marginTop: 4,
     lineHeight: 16,
@@ -879,18 +880,18 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     paddingHorizontal: 10,
     borderRadius: 12,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
   },
   badgePillEarned: {
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
   },
   badgePillText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   badgePillTextEarned: {
-    color: '#27ae60',
+    color: COLORS.primary,
   },
   infoCard: {
     backgroundColor: '#fff',
@@ -912,13 +913,13 @@ const styles = StyleSheet.create({
   infoCardTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 8,
   },
   editChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 16,
@@ -926,21 +927,21 @@ const styles = StyleSheet.create({
   editChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginLeft: 4,
   },
   bioText: {
     fontSize: 14,
-    color: '#555',
+    color: COLORS.textSecondary,
     lineHeight: 20,
   },
   bioInput: {
     borderWidth: 1.5,
-    borderColor: '#27ae60',
+    borderColor: COLORS.primary,
     borderRadius: 12,
     padding: 12,
-    backgroundColor: '#f0f2f5',
-    color: '#2c3e50',
+    backgroundColor: COLORS.background,
+    color: COLORS.text,
     minHeight: 96,
     textAlignVertical: 'top',
     marginBottom: 12,
@@ -954,15 +955,15 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     marginRight: 10,
   },
   cancelButtonText: {
-    color: '#2c3e50',
+    color: COLORS.text,
     fontWeight: '600',
   },
   saveButton: {
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 10,
@@ -978,7 +979,7 @@ const styles = StyleSheet.create({
   },
   detailText: {
     fontSize: 14,
-    color: '#34495e',
+    color: COLORS.text,
     marginLeft: 10,
   },
   logoutButton: {
@@ -991,11 +992,11 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#f5c6cb',
+    borderColor: COLORS.dangerBorder,
     elevation: 1,
   },
   logoutButtonText: {
-    color: '#c0392b',
+    color: COLORS.danger,
     marginLeft: 8,
     fontSize: 15,
     fontWeight: 'bold',

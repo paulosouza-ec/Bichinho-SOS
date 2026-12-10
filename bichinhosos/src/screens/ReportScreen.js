@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -384,7 +385,7 @@ const ReportScreen = ({ navigation, route }) => {
           <MaterialIcons
             name="add-photo-alternate"
             size={30}
-            color={isEditMode ? '#95a5a6' : '#27ae60'}
+            color={isEditMode ? COLORS.textMuted : COLORS.primary}
           />
         </View>
         <Text style={styles.mediaPickerText}>
@@ -406,12 +407,12 @@ const ReportScreen = ({ navigation, route }) => {
         {!isEditMode && !uploading && (
           <View style={styles.mediaHeaderActions}>
             <TouchableOpacity style={styles.mediaChipButton} onPress={pickMedia}>
-              <MaterialIcons name="edit" size={14} color="#2c3e50" />
+              <MaterialIcons name="edit" size={14} color={COLORS.text} />
               <Text style={styles.mediaChipText}>Trocar</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.mediaChipButton, styles.removeChipButton]} onPress={removeMedia}>
-              <MaterialIcons name="delete-outline" size={14} color="#c0392b" />
-              <Text style={[styles.mediaChipText, { color: '#c0392b' }]}>Remover</Text>
+              <MaterialIcons name="delete-outline" size={14} color={COLORS.danger} />
+              <Text style={[styles.mediaChipText, { color: COLORS.danger }]}>Remover</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -438,7 +439,7 @@ const ReportScreen = ({ navigation, route }) => {
       {/* Cabeçalho alinhado à HomeScreen */}
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={22} color="#2c3e50" />
+          <MaterialIcons name="arrow-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
           <Text style={styles.headerSubtitle}>
@@ -486,13 +487,13 @@ const ReportScreen = ({ navigation, route }) => {
                       <View
                         style={[
                           styles.categoryIconBadge,
-                          { backgroundColor: isSelected ? item.color : '#e9ecef' },
+                          { backgroundColor: isSelected ? item.color : COLORS.border },
                         ]}
                       >
                         <MaterialIcons
                           name={item.icon}
                           size={18}
-                          color={isSelected ? '#fff' : '#576574'}
+                          color={isSelected ? '#fff' : COLORS.textSecondary}
                         />
                       </View>
                       <Text
@@ -531,13 +532,13 @@ const ReportScreen = ({ navigation, route }) => {
                       <View
                         style={[
                           styles.urgencyIconBadge,
-                          { backgroundColor: isSelected ? item.accentColor : '#e9ecef' },
+                          { backgroundColor: isSelected ? item.accentColor : COLORS.border },
                         ]}
                       >
                         <MaterialIcons
                           name={item.icon}
                           size={18}
-                          color={isSelected ? '#fff' : '#576574'}
+                          color={isSelected ? '#fff' : COLORS.textSecondary}
                         />
                       </View>
                       <View style={styles.urgencyTextWrapper}>
@@ -554,7 +555,7 @@ const ReportScreen = ({ navigation, route }) => {
                       <MaterialIcons
                         name={isSelected ? 'radio-button-checked' : 'radio-button-unchecked'}
                         size={20}
-                        color={isSelected ? item.accentColor : '#bdc3c7'}
+                        color={isSelected ? item.accentColor : COLORS.border}
                       />
                     </TouchableOpacity>
                   );
@@ -577,13 +578,13 @@ const ReportScreen = ({ navigation, route }) => {
                 <MaterialIcons
                   name="title"
                   size={20}
-                  color={focusedField === 'title' ? '#27ae60' : '#7f8c8d'}
+                  color={focusedField === 'title' ? COLORS.primary : COLORS.textMuted}
                   style={styles.inputIcon}
                 />
                 <TextInput
                   style={styles.input}
                   placeholder="Ex: Cachorro ferido próximo à praça"
-                  placeholderTextColor="#95a5a6"
+                  placeholderTextColor={COLORS.textMuted}
                   value={title}
                   onChangeText={setTitle}
                   onFocus={() => setFocusedField('title')}
@@ -604,13 +605,13 @@ const ReportScreen = ({ navigation, route }) => {
                 <MaterialIcons
                   name="description"
                   size={20}
-                  color={focusedField === 'description' ? '#27ae60' : '#7f8c8d'}
+                  color={focusedField === 'description' ? COLORS.primary : COLORS.textMuted}
                   style={[styles.inputIcon, styles.textAreaIcon]}
                 />
                 <TextInput
                   style={[styles.input, styles.textAreaInput]}
                   placeholder="Descreva o estado do animal e a situação..."
-                  placeholderTextColor="#95a5a6"
+                  placeholderTextColor={COLORS.textMuted}
                   value={description}
                   onChangeText={setDescription}
                   multiline
@@ -631,13 +632,13 @@ const ReportScreen = ({ navigation, route }) => {
                 <MaterialIcons
                   name="location-on"
                   size={20}
-                  color={focusedField === 'location' ? '#27ae60' : '#7f8c8d'}
+                  color={focusedField === 'location' ? COLORS.primary : COLORS.textMuted}
                   style={styles.inputIcon}
                 />
                 <TextInput
                   style={styles.input}
                   placeholder="Rua, bairro ou ponto de referência"
-                  placeholderTextColor="#95a5a6"
+                  placeholderTextColor={COLORS.textMuted}
                   value={location}
                   onChangeText={handleLocationChange}
                   onFocus={() => setFocusedField('location')}
@@ -647,7 +648,7 @@ const ReportScreen = ({ navigation, route }) => {
 
               {!isEditMode && searchingLocations && (
                 <View style={styles.locationSearchStatus}>
-                  <ActivityIndicator size="small" color="#27ae60" />
+                  <ActivityIndicator size="small" color={COLORS.primary} />
                   <Text style={styles.locationSearchStatusText}>Buscando endereços...</Text>
                 </View>
               )}
@@ -664,7 +665,7 @@ const ReportScreen = ({ navigation, route }) => {
                         onPress={() => handleSelectAddress(suggestion)}
                         activeOpacity={0.75}
                       >
-                        <MaterialIcons name="place" size={19} color="#27ae60" />
+                        <MaterialIcons name="place" size={19} color={COLORS.primary} />
                         <Text style={styles.locationSuggestionText}>{suggestion.label}</Text>
                       </TouchableOpacity>
                     ))}
@@ -699,9 +700,9 @@ const ReportScreen = ({ navigation, route }) => {
                   activeOpacity={0.8}
                 >
                   {locating ? (
-                    <ActivityIndicator size="small" color="#27ae60" />
+                    <ActivityIndicator size="small" color={COLORS.primary} />
                   ) : (
-                    <MaterialIcons name="my-location" size={16} color="#27ae60" />
+                    <MaterialIcons name="my-location" size={16} color={COLORS.primary} />
                   )}
                   <Text style={styles.locationActionText}>Usar meu GPS</Text>
                 </TouchableOpacity>
@@ -711,7 +712,7 @@ const ReportScreen = ({ navigation, route }) => {
                   onPress={handleOpenMapPicker}
                   activeOpacity={0.8}
                 >
-                  <MaterialIcons name="add-location-alt" size={16} color="#27ae60" />
+                  <MaterialIcons name="add-location-alt" size={16} color={COLORS.primary} />
                   <Text style={styles.locationActionText}>
                     {latitude !== null && longitude !== null ? 'Ajustar no mapa' : 'Marcar no mapa'}
                   </Text>
@@ -730,7 +731,7 @@ const ReportScreen = ({ navigation, route }) => {
                         id: 'picked-preview',
                         latitude,
                         longitude,
-                        color: '#27ae60',
+                        color: COLORS.primary,
                         isSelected: true,
                       },
                     ]}
@@ -762,7 +763,7 @@ const ReportScreen = ({ navigation, route }) => {
                   <MaterialIcons
                     name={isAnonymous ? 'visibility-off' : 'person'}
                     size={20}
-                    color={isAnonymous ? '#27ae60' : '#2c3e50'}
+                    color={isAnonymous ? COLORS.primary : COLORS.text}
                   />
                 </View>
                 <View style={styles.switchTextWrapper}>
@@ -778,9 +779,9 @@ const ReportScreen = ({ navigation, route }) => {
                 value={isAnonymous}
                 onValueChange={setIsAnonymous}
                 disabled={isEditMode}
-                trackColor={{ false: '#dcdde1', true: '#a5d6a7' }}
-                thumbColor={isAnonymous ? '#27ae60' : '#f4f3f4'}
-                ios_backgroundColor="#dcdde1"
+                trackColor={{ false: COLORS.border, true: COLORS.primaryBorder }}
+                thumbColor={isAnonymous ? COLORS.primary : COLORS.background}
+                ios_backgroundColor={COLORS.border}
               />
             </View>
           </View>
@@ -823,7 +824,7 @@ const ReportScreen = ({ navigation, route }) => {
               style={styles.backButton}
               onPress={() => setMapPickerVisible(false)}
             >
-              <MaterialIcons name="close" size={22} color="#2c3e50" />
+              <MaterialIcons name="close" size={22} color={COLORS.text} />
             </TouchableOpacity>
             <View style={styles.pickerHeaderCenter}>
               <Text style={styles.pickerTitle}>Marcar local no mapa</Text>
@@ -837,9 +838,9 @@ const ReportScreen = ({ navigation, route }) => {
               disabled={locating}
             >
               {locating ? (
-                <ActivityIndicator size="small" color="#27ae60" />
+                <ActivityIndicator size="small" color={COLORS.primary} />
               ) : (
-                <MaterialIcons name="my-location" size={22} color="#27ae60" />
+                <MaterialIcons name="my-location" size={22} color={COLORS.primary} />
               )}
             </TouchableOpacity>
           </View>
@@ -879,7 +880,7 @@ const ReportScreen = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   flexContainer: {
     flex: 1,
@@ -892,13 +893,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: COLORS.border,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -908,12 +909,12 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   headerTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   headerRightSpacer: {
     width: 40,
@@ -937,44 +938,44 @@ const styles = StyleSheet.create({
   cardSectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 12,
   },
   mediaPicker: {
     height: 160,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#a5d6a7',
+    borderColor: COLORS.primaryBorder,
     borderStyle: 'dashed',
-    backgroundColor: '#f8fbf9',
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
   mediaPickerDisabled: {
-    borderColor: '#dcdde1',
-    backgroundColor: '#f0f2f5',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.background,
   },
   mediaIconBadge: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
   },
   mediaIconBadgeDisabled: {
-    backgroundColor: '#e5e7eb',
+    backgroundColor: COLORS.border,
   },
   mediaPickerText: {
     fontSize: 15,
-    color: '#2c3e50',
+    color: COLORS.text,
     fontWeight: '600',
   },
   mediaPickerSubText: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 4,
     textAlign: 'center',
   },
@@ -991,26 +992,26 @@ const styles = StyleSheet.create({
   mediaChipButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 20,
     marginLeft: 8,
   },
   removeChipButton: {
-    backgroundColor: '#fdecea',
+    backgroundColor: COLORS.dangerSoft,
   },
   mediaChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginLeft: 4,
   },
   mediaPreviewContainer: {
     height: 200,
     borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#e0e0e0',
+    backgroundColor: COLORS.border,
   },
   previewImage: {
     width: '100%',
@@ -1040,13 +1041,13 @@ const styles = StyleSheet.create({
     width: '48.5%',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 10,
     marginBottom: 10,
     borderWidth: 1.5,
-    borderColor: '#e5e7eb',
+    borderColor: COLORS.border,
   },
   categoryIconBadge: {
     width: 32,
@@ -1060,7 +1061,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   urgencyList: {
     gap: 8,
@@ -1068,12 +1069,12 @@ const styles = StyleSheet.create({
   urgencyOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderWidth: 1.5,
-    borderColor: '#e5e7eb',
+    borderColor: COLORS.border,
   },
   urgencyIconBadge: {
     width: 34,
@@ -1090,30 +1091,30 @@ const styles = StyleSheet.create({
   urgencyLabel: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   urgencyDescription: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   fieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#34495e',
+    color: COLORS.text,
     marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     paddingHorizontal: 14,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   inputContainerFocused: {
-    borderColor: '#27ae60',
+    borderColor: COLORS.primary,
     backgroundColor: '#fff',
   },
   textAreaContainer: {
@@ -1129,7 +1130,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 46,
     fontSize: 15,
-    color: '#2c3e50',
+    color: COLORS.text,
     paddingVertical: 10,
   },
   textAreaInput: {
@@ -1151,13 +1152,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
   privacyIconBadgeActive: {
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
   },
   switchTextWrapper: {
     flex: 1,
@@ -1165,11 +1166,11 @@ const styles = StyleSheet.create({
   switchLabel: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   anonymousDisclaimer: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 2,
     lineHeight: 17,
   },
@@ -1178,10 +1179,10 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     backgroundColor: '#fff',
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: COLORS.border,
   },
   submitButton: {
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1202,7 +1203,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   disabledButton: {
-    backgroundColor: '#a5d6a7',
+    backgroundColor: COLORS.primaryBorder,
   },
   locationActionsRow: {
     flexDirection: 'row',
@@ -1215,9 +1216,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: '#b7e4c7',
+    borderColor: COLORS.primaryBorder,
     paddingVertical: 9,
     paddingHorizontal: 10,
     borderRadius: 10,
@@ -1225,7 +1226,7 @@ const styles = StyleSheet.create({
   locationActionText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#27ae60',
+    color: COLORS.primary,
   },
   locationSearchStatus: {
     flexDirection: 'row',
@@ -1236,23 +1237,23 @@ const styles = StyleSheet.create({
   },
   locationSearchStatusText: {
     fontSize: 12,
-    color: '#576574',
+    color: COLORS.textSecondary,
   },
   locationSearchMessage: {
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   locationSearchHint: {
     marginTop: 8,
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   locationSuggestions: {
     marginTop: 4,
     borderWidth: 1,
-    borderColor: '#dce1e7',
+    borderColor: COLORS.border,
     borderRadius: 10,
     backgroundColor: '#fff',
     overflow: 'hidden',
@@ -1264,17 +1265,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: '#eef1f4',
+    borderBottomColor: COLORS.background,
   },
   locationSuggestionText: {
     flex: 1,
     fontSize: 13,
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   locationAttribution: {
     marginTop: 4,
     fontSize: 10,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textAlign: 'right',
   },
   miniMapBox: {
@@ -1282,8 +1283,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#dce1e7',
-    backgroundColor: '#f8f9fa',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.background,
   },
   miniMap: {
     width: '100%',
@@ -1297,16 +1298,16 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: '#fff',
     borderTopWidth: 1,
-    borderTopColor: '#eef1f4',
+    borderTopColor: COLORS.background,
   },
   miniMapCoords: {
     fontSize: 12,
-    color: '#576574',
+    color: COLORS.textSecondary,
   },
   removePinText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#c0392b',
+    color: COLORS.danger,
   },
   pickerModalContainer: {
     flex: 1,
@@ -1320,7 +1321,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: COLORS.border,
   },
   pickerHeaderCenter: {
     flex: 1,
@@ -1329,11 +1330,11 @@ const styles = StyleSheet.create({
   pickerTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   pickerSubtitle: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   pickerFooter: {
@@ -1341,11 +1342,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: COLORS.border,
   },
   pickerCoordsHint: {
     fontSize: 12,
-    color: '#576574',
+    color: COLORS.textSecondary,
     textAlign: 'center',
     marginBottom: 10,
   },

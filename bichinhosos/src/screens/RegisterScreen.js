@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState } from 'react';
 import {
   View,
@@ -36,12 +37,12 @@ const FormField = ({
         <MaterialIcons
           name={icon}
           size={20}
-          color={isFocused ? '#27ae60' : '#7f8c8d'}
+          color={isFocused ? COLORS.primary : COLORS.textMuted}
           style={styles.inputIcon}
         />
         <TextInput
           style={styles.input}
-          placeholderTextColor="#95a5a6"
+          placeholderTextColor={COLORS.textMuted}
           onFocus={() => setFocusedField(fieldKey)}
           onBlur={() => setFocusedField(null)}
           {...inputProps}
@@ -172,7 +173,7 @@ const RegisterScreen = ({ navigation }) => {
     <View style={styles.container}>
       <View style={[styles.topHeader, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={22} color="#2c3e50" />
+          <MaterialIcons name="arrow-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
         <View style={styles.topHeaderText}>
           <Text style={styles.topHeaderSubtitle}>Bichinho-SOS</Text>
@@ -206,7 +207,7 @@ const RegisterScreen = ({ navigation }) => {
                 <MaterialIcons
                   name="person"
                   size={18}
-                  color={userType === 'common' ? '#fff' : '#2c3e50'}
+                  color={userType === 'common' ? '#fff' : COLORS.text}
                   style={styles.userTypeIcon}
                 />
                 <Text
@@ -227,7 +228,7 @@ const RegisterScreen = ({ navigation }) => {
                 <MaterialIcons
                   name="security"
                   size={18}
-                  color={userType === 'agency' ? '#fff' : '#2c3e50'}
+                  color={userType === 'agency' ? '#fff' : COLORS.text}
                   style={styles.userTypeIcon}
                 />
                 <Text
@@ -351,7 +352,7 @@ const RegisterScreen = ({ navigation }) => {
                   <MaterialIcons
                     name={showPassword ? 'visibility-off' : 'visibility'}
                     size={20}
-                    color="#7f8c8d"
+                    color={COLORS.textMuted}
                   />
                 </TouchableOpacity>
               }
@@ -416,7 +417,7 @@ const RegisterScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   flexContainer: {
     flex: 1,
@@ -429,13 +430,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: COLORS.border,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -445,12 +446,12 @@ const styles = StyleSheet.create({
   },
   topHeaderSubtitle: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   topHeaderTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   headerSpacer: {
     width: 40,
@@ -473,12 +474,12 @@ const styles = StyleSheet.create({
   cardSectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 14,
   },
   userTypeButtons: {
     flexDirection: 'row',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     padding: 4,
     marginBottom: 18,
@@ -492,13 +493,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   userTypeButtonActive: {
-    backgroundColor: '#2c3e50',
+    backgroundColor: COLORS.text,
   },
   userTypeIcon: {
     marginRight: 6,
   },
   userTypeButtonText: {
-    color: '#2c3e50',
+    color: COLORS.text,
     fontWeight: '600',
     fontSize: 14,
   },
@@ -512,7 +513,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: '#2c3e50',
+    backgroundColor: COLORS.text,
     borderRadius: 16,
     width: 32,
     height: 32,
@@ -523,7 +524,7 @@ const styles = StyleSheet.create({
   },
   profilePicText: {
     marginTop: 8,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     fontSize: 13,
   },
   fieldGroup: {
@@ -532,20 +533,20 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#34495e',
+    color: COLORS.text,
     marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     paddingHorizontal: 14,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   inputContainerFocused: {
-    borderColor: '#27ae60',
+    borderColor: COLORS.primary,
     backgroundColor: '#fff',
   },
   inputIcon: {
@@ -554,7 +555,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: 46,
-    color: '#2c3e50',
+    color: COLORS.text,
     fontSize: 15,
     paddingVertical: 10,
   },
@@ -562,7 +563,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   registerButton: {
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     height: 52,
     flexDirection: 'row',
@@ -576,7 +577,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
   },
   disabledButton: {
-    backgroundColor: '#a5d6a7',
+    backgroundColor: COLORS.primaryBorder,
   },
   buttonIcon: {
     marginRight: 8,
@@ -594,25 +595,25 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: COLORS.border,
   },
   dividerText: {
     width: 36,
     textAlign: 'center',
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     fontSize: 13,
   },
   loginButton: {
     backgroundColor: '#fff',
     borderWidth: 1.5,
-    borderColor: '#27ae60',
+    borderColor: COLORS.primary,
     borderRadius: 12,
     height: 50,
     justifyContent: 'center',
     alignItems: 'center',
   },
   loginButtonText: {
-    color: '#27ae60',
+    color: COLORS.primary,
     fontSize: 15,
     fontWeight: 'bold',
   },

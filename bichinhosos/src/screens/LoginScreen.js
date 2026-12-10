@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState } from 'react';
 import {
   View,
@@ -91,13 +92,13 @@ const LoginScreen = ({ navigation }) => {
               <MaterialIcons
                 name="email"
                 size={20}
-                color={focusedField === 'email' ? '#27ae60' : '#7f8c8d'}
+                color={focusedField === 'email' ? COLORS.primary : COLORS.textMuted}
                 style={styles.inputIcon}
               />
               <TextInput
                 style={styles.input}
                 placeholder="seu@email.com"
-                placeholderTextColor="#95a5a6"
+                placeholderTextColor={COLORS.textMuted}
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -119,13 +120,13 @@ const LoginScreen = ({ navigation }) => {
               <MaterialIcons
                 name="lock-outline"
                 size={20}
-                color={focusedField === 'password' ? '#27ae60' : '#7f8c8d'}
+                color={focusedField === 'password' ? COLORS.primary : COLORS.textMuted}
                 style={styles.inputIcon}
               />
               <TextInput
                 style={styles.input}
                 placeholder="••••••••"
-                placeholderTextColor="#95a5a6"
+                placeholderTextColor={COLORS.textMuted}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
@@ -139,7 +140,7 @@ const LoginScreen = ({ navigation }) => {
                 <MaterialIcons
                   name={showPassword ? 'visibility-off' : 'visibility'}
                   size={20}
-                  color="#7f8c8d"
+                  color={COLORS.textMuted}
                 />
               </TouchableOpacity>
             </View>
@@ -195,7 +196,7 @@ const LoginScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   scrollContainer: {
     flexGrow: 1,
@@ -210,9 +211,9 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     borderWidth: 2,
-    borderColor: '#a5d6a7',
+    borderColor: COLORS.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -224,12 +225,12 @@ const styles = StyleSheet.create({
   appTitle: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 4,
   },
   appSubtitle: {
     fontSize: 15,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   formContainer: {
     backgroundColor: '#fff',
@@ -244,12 +245,12 @@ const styles = StyleSheet.create({
   welcomeText: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     textAlign: 'center',
   },
   welcomeSubtext: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textAlign: 'center',
     marginTop: 4,
     marginBottom: 22,
@@ -260,20 +261,20 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#34495e',
+    color: COLORS.text,
     marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     paddingHorizontal: 14,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   inputContainerFocused: {
-    borderColor: '#27ae60',
+    borderColor: COLORS.primary,
     backgroundColor: '#fff',
   },
   inputIcon: {
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: 46,
-    color: '#2c3e50',
+    color: COLORS.text,
     fontSize: 15,
     paddingVertical: 10,
   },
@@ -294,12 +295,12 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   forgotPasswordText: {
-    color: '#27ae60',
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: '600',
   },
   loginButton: {
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     height: 52,
     flexDirection: 'row',
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
   },
   disabledButton: {
-    backgroundColor: '#a5d6a7',
+    backgroundColor: COLORS.primaryBorder,
   },
   buttonIcon: {
     marginRight: 8,
@@ -331,25 +332,25 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: COLORS.border,
   },
   dividerText: {
     width: 36,
     textAlign: 'center',
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     fontSize: 13,
   },
   registerButton: {
     backgroundColor: '#fff',
     borderWidth: 1.5,
-    borderColor: '#27ae60',
+    borderColor: COLORS.primary,
     borderRadius: 12,
     height: 50,
     justifyContent: 'center',
     alignItems: 'center',
   },
   registerButtonText: {
-    color: '#27ae60',
+    color: COLORS.primary,
     fontSize: 15,
     fontWeight: 'bold',
   },

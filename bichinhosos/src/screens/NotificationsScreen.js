@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -19,11 +20,11 @@ import { notificationService, reportService } from '../services/database';
 moment.locale('pt-br');
 
 const TYPE_ICONS = {
-  new_report: { name: 'campaign', color: '#e67e22' },
-  report_status: { name: 'update', color: '#27ae60' },
-  report_comment: { name: 'comment', color: '#3498db' },
-  comment_reply: { name: 'reply', color: '#9b59b6' },
-  assigned_report_comment: { name: 'chat', color: '#2980b9' },
+  new_report: { name: 'campaign', color: COLORS.warningAccent },
+  report_status: { name: 'update', color: COLORS.primary },
+  report_comment: { name: 'comment', color: COLORS.secondary },
+  comment_reply: { name: 'reply', color: COLORS.purple },
+  assigned_report_comment: { name: 'chat', color: COLORS.secondary },
 };
 
 const NotificationsScreen = ({ navigation, route }) => {
@@ -89,13 +90,13 @@ const NotificationsScreen = ({ navigation, route }) => {
   const getNotificationIcon = (item) => {
     if (item.type === 'report_status') {
       if (item.data?.status === 'invalid') {
-        return { name: 'cancel', color: '#e74c3c' };
+        return { name: 'cancel', color: COLORS.dangerAccent };
       }
       if (item.data?.status === 'resolved') {
-        return { name: 'check-circle', color: '#27ae60' };
+        return { name: 'check-circle', color: COLORS.primary };
       }
     }
-    return TYPE_ICONS[item.type] || { name: 'notifications', color: '#27ae60' };
+    return TYPE_ICONS[item.type] || { name: 'notifications', color: COLORS.primary };
   };
 
   const renderItem = ({ item }) => {
@@ -133,7 +134,7 @@ const NotificationsScreen = ({ navigation, route }) => {
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={22} color="#2c3e50" />
+          <MaterialIcons name="arrow-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Notificações</Text>
         {hasUnread ? (
@@ -146,7 +147,7 @@ const NotificationsScreen = ({ navigation, route }) => {
       </View>
 
       {loading && !refreshing ? (
-        <ActivityIndicator size="large" color="#27ae60" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={notifications}
@@ -157,12 +158,12 @@ const NotificationsScreen = ({ navigation, route }) => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={['#27ae60']}
+              colors={[COLORS.primary]}
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyBox}>
-              <MaterialIcons name="notifications-none" size={48} color="#bdc3c7" />
+              <MaterialIcons name="notifications-none" size={48} color={COLORS.border} />
               <Text style={styles.emptyText}>Nenhuma notificação por enquanto.</Text>
             </View>
           }
@@ -173,7 +174,7 @@ const NotificationsScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f0f2f5' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     backgroundColor: '#fff',
     paddingBottom: 12,
@@ -182,27 +183,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#e9ecef',
+    borderBottomColor: COLORS.border,
   },
   backButton: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#f4f6f8',
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   markAllBtn: {
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
   markAllText: {
-    color: '#27ae60',
+    color: COLORS.primary,
     fontWeight: '600',
     fontSize: 13,
   },
@@ -220,8 +221,8 @@ const styles = StyleSheet.create({
   },
   unreadCard: {
     borderLeftWidth: 4,
-    borderLeftColor: '#27ae60',
-    backgroundColor: '#f8fff9',
+    borderLeftColor: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
   },
   iconBox: {
     width: 40,
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
     flex: 1,
   },
   unreadTitle: {
@@ -250,18 +251,18 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     marginLeft: 8,
   },
   bodyText: {
     fontSize: 13,
-    color: '#576574',
+    color: COLORS.textSecondary,
     marginTop: 3,
     lineHeight: 18,
   },
   timeText: {
     fontSize: 11,
-    color: '#95a5a6',
+    color: COLORS.textMuted,
     marginTop: 6,
   },
   emptyBox: {
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
   emptyText: {
     marginTop: 10,
     fontSize: 15,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
 });
 

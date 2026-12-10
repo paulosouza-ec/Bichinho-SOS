@@ -1,3 +1,4 @@
+import { COLORS } from './src/theme/colors';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
@@ -38,19 +39,19 @@ import HowToUseScreen from './src/screens/HowToUseScreen';
 import MapScreen from './src/screens/MapScreen';
 
 const styles = StyleSheet.create({
-  placeholderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
-  placeholderText: { fontSize: 18, color: '#7f8c8d' },
-  sessionLoader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
+  placeholderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
+  placeholderText: { fontSize: 18, color: COLORS.textMuted },
+  sessionLoader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   drawerContainer: { flex: 1, backgroundColor: '#fff' },
   drawerItemsContainer: { paddingTop: 8 },
   drawerFooter: {
     borderTopWidth: 1,
-    borderTopColor: '#ecf0f1',
+    borderTopColor: COLORS.border,
     paddingTop: 10,
     paddingHorizontal: 12,
   },
   drawerLogoutItem: { borderRadius: 12 },
-  drawerLogoutLabel: { color: '#c0392b', fontWeight: '600', fontSize: 15 },
+  drawerLogoutLabel: { color: COLORS.danger, fontWeight: '600', fontSize: 15 },
 });
 
 const navigationRef = createNavigationContainerRef();
@@ -77,7 +78,7 @@ function TabNavigator({ route }) {
           else if (route.name === 'PerfilTab') iconName = 'person'; // Renomeado para evitar conflito
           return <MaterialIcons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: '#27ae60',
+        tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: 'gray',
         tabBarLabel: route.name === 'PerfilTab' ? 'Perfil' : route.name, // Garante o rótulo correto
       })}
@@ -134,7 +135,7 @@ function CustomDrawerContent(props) {
           labelStyle={styles.drawerLogoutLabel}
           style={styles.drawerLogoutItem}
           onPress={handleLogoutPress}
-          icon={({ size }) => <MaterialIcons name="logout" color="#c0392b" size={size} />}
+          icon={({ size }) => <MaterialIcons name="logout" color={COLORS.danger} size={size} />}
         />
       </View>
     </View>
@@ -151,12 +152,12 @@ function DrawerNavigator({ route }) {
     <Drawer.Navigator
       drawerContent={(props) => <CustomDrawerContent {...props} />}
       screenOptions={{
-        headerStyle: { backgroundColor: '#27ae60' },
+        headerStyle: { backgroundColor: COLORS.primary },
         headerTintColor: '#fff',
         headerTitleStyle: { fontWeight: 'bold' },
-        drawerActiveTintColor: '#27ae60',
-        drawerActiveBackgroundColor: '#eafaf1',
-        drawerInactiveTintColor: '#2c3e50',
+        drawerActiveTintColor: COLORS.primary,
+        drawerActiveBackgroundColor: COLORS.primarySoft,
+        drawerInactiveTintColor: COLORS.text,
         drawerItemStyle: {
           marginVertical: 8,
           borderRadius: 12,
@@ -335,7 +336,7 @@ export default function App() {
   if (checkingSession) {
     return (
       <View style={styles.sessionLoader}>
-        <ActivityIndicator size="large" color="#27ae60" />
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
@@ -345,7 +346,7 @@ export default function App() {
       <Stack.Navigator 
         initialRouteName={initialSession.routeName}
         screenOptions={{
-            headerStyle: { backgroundColor: '#27ae60' },
+            headerStyle: { backgroundColor: COLORS.primary },
             headerTintColor: '#fff',
             headerTitleStyle: { fontWeight: 'bold' },
         }}

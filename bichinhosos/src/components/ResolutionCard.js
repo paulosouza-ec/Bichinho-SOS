@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -21,8 +22,8 @@ const ResolutionCard = ({ report, compact = false, style }) => {
   const photoUri = report.resolution_photo_uri || null;
   if (!note && !photoUri) return null;
 
-  const accentColor = isResolved ? '#27ae60' : '#e74c3c';
-  const bgColor = isResolved ? '#eafaf1' : '#fdecea';
+  const accentColor = isResolved ? COLORS.primary : COLORS.dangerAccent;
+  const bgColor = isResolved ? COLORS.primarySoft : COLORS.dangerSoft;
   const iconName = isResolved ? 'verified' : 'info-outline';
   const titleText = isResolved ? 'Parecer oficial da conclusão' : 'Motivo da invalidação';
 
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
   },
   compactText: {
     fontSize: 12,
-    color: '#2c3e50',
+    color: COLORS.text,
     lineHeight: 17,
   },
   container: {
@@ -153,16 +154,16 @@ const styles = StyleSheet.create({
   publicBadgeText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#576574',
+    color: COLORS.textSecondary,
   },
   metaText: {
     fontSize: 11,
-    color: '#576574',
+    color: COLORS.textSecondary,
     marginBottom: 6,
   },
   noteText: {
     fontSize: 14,
-    color: '#2c3e50',
+    color: COLORS.text,
     lineHeight: 20,
   },
   photo: {
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
     height: 190,
     borderRadius: 8,
     marginTop: 10,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: COLORS.border,
   },
 });
 

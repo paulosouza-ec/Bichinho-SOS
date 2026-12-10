@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -16,7 +17,7 @@ const ReportBadges = ({ category, urgency, size = 'sm', style }) => {
           <MaterialIcons
             name={categoryInfo.icon}
             size={isLarge ? 13 : 12}
-            color="#576574"
+            color={COLORS.textSecondary}
             style={styles.badgeIcon}
           />
           <Text style={[styles.categoryText, isLarge && styles.badgeTextLarge]}>
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
   categoryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f1f3f5',
+    backgroundColor: COLORS.background,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
@@ -83,18 +84,18 @@ const styles = StyleSheet.create({
   categoryText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#34495e',
+    color: COLORS.text,
   },
   urgencyBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
   },
   urgencyHighBadge: {
-    backgroundColor: '#fdecea',
+    backgroundColor: COLORS.dangerSoft,
   },
   urgencyDot: {
     width: 6,
@@ -105,10 +106,10 @@ const styles = StyleSheet.create({
   urgencyText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#576574',
+    color: COLORS.textSecondary,
   },
   urgencyHighText: {
-    color: '#c0392b',
+    color: COLORS.danger,
     fontWeight: '700',
   },
   badgeTextLarge: {

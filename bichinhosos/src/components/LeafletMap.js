@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -33,7 +34,7 @@ function buildLeafletHtml({ mode, initialCenter, initialZoom, interactive, tileU
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #e9eef2;
+      background: ${COLORS.background};
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     .leaflet-control-attribution {
@@ -73,7 +74,7 @@ function buildLeafletHtml({ mode, initialCenter, initialZoom, interactive, tileU
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      background: #2980b9;
+      background: ${COLORS.secondary};
       border: 3px solid #ffffff;
       box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
     }
@@ -139,7 +140,7 @@ function buildLeafletHtml({ mode, initialCenter, initialZoom, interactive, tileU
         if (!pickerMarker) {
           pickerMarker = L.marker([lat, lng], {
             draggable: isInteractive,
-            icon: createPinIcon('#27ae60', true, false)
+            icon: createPinIcon(${JSON.stringify(COLORS.primary)}, true, false)
           }).addTo(map);
           if (isInteractive) {
             pickerMarker.on('dragend', function(ev) {
@@ -171,7 +172,7 @@ function buildLeafletHtml({ mode, initialCenter, initialZoom, interactive, tileU
             if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
             coords.push([lat, lng]);
 
-            var color = item.color || '#27ae60';
+            var color = item.color || ${JSON.stringify(COLORS.primary)};
             var shouldPulse = item.urgency === 'high' && item.status !== 'resolved' && item.status !== 'invalid';
             var marker = L.marker([lat, lng], {
               icon: createPinIcon(color, Boolean(item.isSelected), shouldPulse)
@@ -332,7 +333,7 @@ const LeafletMap = ({
   if (loadError) {
     return (
       <View style={[styles.container, styles.fallbackBox, style]}>
-        <MaterialIcons name="wifi-off" size={32} color="#7f8c8d" />
+        <MaterialIcons name="wifi-off" size={32} color={COLORS.textMuted} />
         <Text style={styles.fallbackText}>
           Não foi possível carregar o mapa. Verifique sua conexão.
         </Text>
@@ -357,7 +358,7 @@ const LeafletMap = ({
       />
       {!mapReady && (
         <View style={styles.loaderOverlay} pointerEvents="none">
-          <ActivityIndicator size="small" color="#27ae60" />
+          <ActivityIndicator size="small" color={COLORS.primary} />
         </View>
       )}
     </View>
@@ -367,7 +368,7 @@ const LeafletMap = ({
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
-    backgroundColor: '#e9eef2',
+    backgroundColor: COLORS.background,
   },
   webview: {
     flex: 1,
@@ -387,7 +388,7 @@ const styles = StyleSheet.create({
   fallbackText: {
     marginTop: 8,
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textAlign: 'center',
   },
 });

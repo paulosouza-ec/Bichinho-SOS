@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
@@ -150,7 +151,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
         <View style={styles.reportContent}>
           <View style={styles.reportHeader}>
             <Text style={styles.reportTitle} numberOfLines={2}>{item.title}</Text>
-            <View style={[styles.statusBadge, { backgroundColor: statusMap[item.status]?.color || '#7f8c8d' }]}>
+            <View style={[styles.statusBadge, { backgroundColor: statusMap[item.status]?.color || COLORS.textMuted }]}>
               <Text style={styles.statusBadgeText}>{statusMap[item.status]?.text || 'N/A'}</Text>
             </View>
           </View>
@@ -165,7 +166,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
 
           {!!item.location && (
             <View style={styles.locationRow}>
-              <MaterialIcons name="location-on" size={14} color="#27ae60" />
+              <MaterialIcons name="location-on" size={14} color={COLORS.primary} />
               <Text style={styles.locationText} numberOfLines={1}>
                 {item.location}
               </Text>
@@ -174,16 +175,16 @@ const AgencyHomeScreen = ({ navigation, route }) => {
 
           <View style={styles.reportFooter}>
             <Text style={styles.authorText}>
-              <MaterialIcons name="person" size={12} color="#888" /> {item.is_anonymous ? 'Anônimo' : (item.user_name || 'Usuário')}
+              <MaterialIcons name="person" size={12} color={COLORS.textMuted} /> {item.is_anonymous ? 'Anônimo' : (item.user_name || 'Usuário')}
             </Text>
             <Text style={styles.reportDate}>
-              <MaterialIcons name="today" size={12} color="#888" /> {moment(item.created_at).format('DD/MM/YY')}
+              <MaterialIcons name="today" size={12} color={COLORS.textMuted} /> {moment(item.created_at).format('DD/MM/YY')}
             </Text>
             <Text style={styles.reportDate}>
-              <MaterialIcons name="comment" size={12} color="#888" /> {item.comments_count || 0}
+              <MaterialIcons name="comment" size={12} color={COLORS.textMuted} /> {item.comments_count || 0}
             </Text>
             <Text style={styles.reportDate}>
-              <MaterialIcons name="favorite" size={12} color="#888" /> {item.likes_count || 0}
+              <MaterialIcons name="favorite" size={12} color={COLORS.textMuted} /> {item.likes_count || 0}
             </Text>
           </View>
         </View>
@@ -216,9 +217,9 @@ const AgencyHomeScreen = ({ navigation, route }) => {
   const ListHeader = () => (
     <>
       <View style={styles.statsContainer}>
-        <StatCard icon="exclamation-circle" title="Pendentes" value={stats.pending} color="#f39c12" />
-        <StatCard icon="tasks" title="Em Andamento" value={stats.inProgress} color="#9b59b6" />
-        <StatCard icon="check-circle" title="Resolvidas" value={stats.resolved} color="#2ecc71" />
+        <StatCard icon="exclamation-circle" title="Pendentes" value={stats.pending} color={COLORS.warningAccent} />
+        <StatCard icon="tasks" title="Em Andamento" value={stats.inProgress} color={COLORS.purple} />
+        <StatCard icon="check-circle" title="Resolvidas" value={stats.resolved} color={COLORS.primary} />
       </View>
 
       {stats.highUrgency > 0 && (
@@ -260,7 +261,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
           <MaterialIcons
             name="apps"
             size={15}
-            color={!onlyMyCases ? '#fff' : '#2c3e50'}
+            color={!onlyMyCases ? '#fff' : COLORS.text}
             style={styles.quickFilterIcon}
           />
           <Text style={[styles.quickFilterText, !onlyMyCases && styles.quickFilterTextActive]}>
@@ -276,7 +277,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
           <MaterialIcons
             name="assignment-ind"
             size={15}
-            color={onlyMyCases ? '#fff' : '#2c3e50'}
+            color={onlyMyCases ? '#fff' : COLORS.text}
             style={styles.quickFilterIcon}
           />
           <Text style={[styles.quickFilterText, onlyMyCases && styles.quickFilterTextActive]}>
@@ -298,7 +299,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
             <MaterialIcons
               name="swap-vert"
               size={14}
-              color={sortByPriority ? '#fff' : '#2c3e50'}
+              color={sortByPriority ? '#fff' : COLORS.text}
               style={{ marginRight: 4 }}
             />
             <Text style={[styles.sortChipText, sortByPriority && styles.sortChipTextActive]}>
@@ -315,7 +316,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
           <MaterialIcons
             name="tune"
             size={16}
-            color={hasActiveFilters ? '#fff' : '#2c3e50'}
+            color={hasActiveFilters ? '#fff' : COLORS.text}
           />
           <Text style={[styles.filterTriggerText, hasActiveFilters && styles.filterTriggerTextActive]}>
             {hasActiveFilters ? `Filtros (${activeFiltersCount})` : 'Filtrar'}
@@ -331,7 +332,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
               onPress={() => setOnlyMyCases(false)}
             >
               <Text style={styles.activeFilterPillText}>Assumidos por mim</Text>
-              <MaterialIcons name="close" size={14} color="#2c3e50" />
+              <MaterialIcons name="close" size={14} color={COLORS.text} />
             </TouchableOpacity>
           )}
           {activeStatusFilter && (
@@ -342,7 +343,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
               <Text style={styles.activeFilterPillText}>
                 {statusMap[activeStatusFilter]?.text || activeStatusFilter}
               </Text>
-              <MaterialIcons name="close" size={14} color="#2c3e50" />
+              <MaterialIcons name="close" size={14} color={COLORS.text} />
             </TouchableOpacity>
           )}
           {activeCategoryInfo && (
@@ -351,7 +352,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
               onPress={() => setActiveCategoryFilter(null)}
             >
               <Text style={styles.activeFilterPillText}>{activeCategoryInfo.label}</Text>
-              <MaterialIcons name="close" size={14} color="#2c3e50" />
+              <MaterialIcons name="close" size={14} color={COLORS.text} />
             </TouchableOpacity>
           )}
           {activeUrgencyInfo && (
@@ -362,7 +363,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
               <Text style={styles.activeFilterPillText}>
                 Urgência: {activeUrgencyInfo.label}
               </Text>
-              <MaterialIcons name="close" size={14} color="#2c3e50" />
+              <MaterialIcons name="close" size={14} color={COLORS.text} />
             </TouchableOpacity>
           )}
         </View>
@@ -383,13 +384,13 @@ const AgencyHomeScreen = ({ navigation, route }) => {
                 onPress={() => navigation.navigate('Map', { user })}
                 style={styles.iconButton}
               >
-                  <MaterialIcons name="map" size={25} color="#2c3e50" />
+                  <MaterialIcons name="map" size={25} color={COLORS.text} />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => navigation.navigate('Notifications', { user })}
                 style={styles.iconButton}
               >
-                  <MaterialIcons name="notifications-none" size={26} color="#2c3e50" />
+                  <MaterialIcons name="notifications-none" size={26} color={COLORS.text} />
                   {unreadCount > 0 && (
                     <View style={styles.notificationBadge}>
                       <Text style={styles.notificationBadgeText}>
@@ -399,7 +400,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
                   )}
               </TouchableOpacity>
               <TouchableOpacity onPress={() => setSearchVisible(!searchVisible)} style={styles.iconButton}>
-                  <MaterialIcons name={searchVisible ? "close" : "search"} size={26} color="#2c3e50" />
+                  <MaterialIcons name={searchVisible ? "close" : "search"} size={26} color={COLORS.text} />
               </TouchableOpacity>
               <TouchableOpacity onPress={() => navigation.navigate('Profile', { userId: user.id })}>
                   <UserAvatar uri={user.profile_pic} size={42} />
@@ -411,11 +412,11 @@ const AgencyHomeScreen = ({ navigation, route }) => {
       {searchVisible && (
           <View style={styles.searchBarContainer}>
               <View style={styles.searchInputContainer}>
-                  <MaterialIcons name="search" size={22} color="#888" />
+                  <MaterialIcons name="search" size={22} color={COLORS.textMuted} />
                   <TextInput
                       style={styles.searchInput}
                       placeholder="Buscar por palavra-chave..."
-                      placeholderTextColor="#888"
+                      placeholderTextColor={COLORS.textMuted}
                       value={searchTerm}
                       onChangeText={setSearchTerm}
                       onSubmitEditing={handleSearch}
@@ -426,7 +427,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
       )}
 
       {loading && !refreshing ? (
-        <ActivityIndicator size="large" color="#27ae60" style={{ marginTop: 50 }}/>
+        <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 50 }}/>
       ) : (
         <FlatList
           data={reports}
@@ -435,7 +436,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
           contentContainerStyle={{ paddingHorizontal: 15 }}
           ListHeaderComponent={ListHeader}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={['#27ae60']} />
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[COLORS.primary]} />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -471,7 +472,7 @@ const AgencyHomeScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#f0f2f5' },
+    container: { flex: 1, backgroundColor: COLORS.background },
     // --- NOVOS ESTILOS DE HEADER ---
     header: {
       backgroundColor: '#fff',
@@ -481,16 +482,16 @@ const styles = StyleSheet.create({
       justifyContent: 'space-between',
       alignItems: 'center',
       borderBottomWidth: 1,
-      borderBottomColor: '#eee'
+      borderBottomColor: COLORS.border
     },
     greetingText: {
       fontSize: 16,
-      color: '#7f8c8d',
+      color: COLORS.textMuted,
     },
     userNameText: {
       fontSize: 22,
       fontWeight: 'bold',
-      color: '#2c3e50',
+      color: COLORS.text,
     },
     headerIconsContainer: {
       flexDirection: 'row',
@@ -507,7 +508,7 @@ const styles = StyleSheet.create({
       minWidth: 18,
       height: 18,
       borderRadius: 9,
-      backgroundColor: '#e74c3c',
+      backgroundColor: COLORS.dangerAccent,
       justifyContent: 'center',
       alignItems: 'center',
       paddingHorizontal: 4,
@@ -522,12 +523,12 @@ const styles = StyleSheet.create({
       padding: 10,
       paddingHorizontal: 20,
       borderBottomWidth: 1,
-      borderBottomColor: '#eee'
+      borderBottomColor: COLORS.border
     },
     searchInputContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#f0f2f5',
+      backgroundColor: COLORS.background,
       borderRadius: 12,
       paddingHorizontal: 15,
     },
@@ -536,7 +537,7 @@ const styles = StyleSheet.create({
       height: 45,
       marginLeft: 10,
       fontSize: 16,
-      color: '#333'
+      color: COLORS.text
     },
     // --- FIM DOS ESTILOS DE HEADER ---
     statsContainer: {
@@ -560,7 +561,7 @@ const styles = StyleSheet.create({
     },
     statTitle: {
         fontSize: 12,
-        color: '#666',
+        color: COLORS.textSecondary,
         marginTop: 2,
     },
     priorityBanner: {
@@ -569,15 +570,15 @@ const styles = StyleSheet.create({
       justifyContent: 'space-between',
       backgroundColor: '#fff',
       borderWidth: 1,
-      borderColor: '#f5b7b1',
+      borderColor: COLORS.dangerBorder,
       borderRadius: 12,
       paddingHorizontal: 14,
       paddingVertical: 11,
       marginBottom: 14,
     },
     priorityBannerActive: {
-      backgroundColor: '#fdecea',
-      borderColor: '#e74c3c',
+      backgroundColor: COLORS.dangerSoft,
+      borderColor: COLORS.dangerAccent,
     },
     priorityBannerLeft: {
       flexDirection: 'row',
@@ -589,19 +590,19 @@ const styles = StyleSheet.create({
       width: 8,
       height: 8,
       borderRadius: 4,
-      backgroundColor: '#e74c3c',
+      backgroundColor: COLORS.dangerAccent,
       marginRight: 9,
     },
     priorityBannerTitle: {
       fontSize: 13,
       fontWeight: '600',
-      color: '#2c3e50',
+      color: COLORS.text,
       flex: 1,
     },
     priorityBannerAction: {
       fontSize: 12,
       fontWeight: '700',
-      color: '#c0392b',
+      color: COLORS.danger,
     },
     quickFiltersRow: {
       flexDirection: 'row',
@@ -614,14 +615,14 @@ const styles = StyleSheet.create({
       alignItems: 'center',
       backgroundColor: '#fff',
       borderWidth: 1,
-      borderColor: '#dee2e6',
+      borderColor: COLORS.border,
       paddingVertical: 8,
       paddingHorizontal: 14,
       borderRadius: 20,
     },
     quickFilterChipActive: {
-      backgroundColor: '#27ae60',
-      borderColor: '#27ae60',
+      backgroundColor: COLORS.primary,
+      borderColor: COLORS.primary,
     },
     quickFilterIcon: {
       marginRight: 6,
@@ -629,7 +630,7 @@ const styles = StyleSheet.create({
     quickFilterText: {
       fontSize: 13,
       fontWeight: '600',
-      color: '#2c3e50',
+      color: COLORS.text,
     },
     quickFilterTextActive: {
       color: '#fff',
@@ -648,26 +649,26 @@ const styles = StyleSheet.create({
     sectionTitle: {
       fontSize: 18,
       fontWeight: 'bold',
-      color: '#2c3e50',
+      color: COLORS.text,
     },
     sortChip: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: '#fff',
       borderWidth: 1,
-      borderColor: '#dee2e6',
+      borderColor: COLORS.border,
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: 16,
     },
     sortChipActive: {
-      backgroundColor: '#2c3e50',
-      borderColor: '#2c3e50',
+      backgroundColor: COLORS.text,
+      borderColor: COLORS.text,
     },
     sortChipText: {
       fontSize: 12,
       fontWeight: '600',
-      color: '#2c3e50',
+      color: COLORS.text,
     },
     sortChipTextActive: {
       color: '#fff',
@@ -680,17 +681,17 @@ const styles = StyleSheet.create({
       paddingHorizontal: 12,
       borderRadius: 18,
       borderWidth: 1,
-      borderColor: '#dee2e6',
+      borderColor: COLORS.border,
     },
     filterTriggerButtonActive: {
-      backgroundColor: '#2c3e50',
-      borderColor: '#2c3e50',
+      backgroundColor: COLORS.text,
+      borderColor: COLORS.text,
     },
     filterTriggerText: {
       marginLeft: 5,
       fontSize: 12,
       fontWeight: '600',
-      color: '#2c3e50',
+      color: COLORS.text,
     },
     filterTriggerTextActive: {
       color: '#fff',
@@ -704,7 +705,7 @@ const styles = StyleSheet.create({
     activeFilterPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#e2e6ea',
+      backgroundColor: COLORS.border,
       paddingVertical: 5,
       paddingHorizontal: 10,
       borderRadius: 14,
@@ -713,7 +714,7 @@ const styles = StyleSheet.create({
     activeFilterPillText: {
       fontSize: 12,
       fontWeight: '600',
-      color: '#2c3e50',
+      color: COLORS.text,
     },
     reportItem: {
       backgroundColor: '#fff',
@@ -725,7 +726,7 @@ const styles = StyleSheet.create({
     mediaPreview: {
       width: '100%',
       height: 200,
-      backgroundColor: '#e0e0e0',
+      backgroundColor: COLORS.border,
     },
     previewImage: {
       width: '100%',
@@ -745,7 +746,7 @@ const styles = StyleSheet.create({
       alignItems: 'flex-start', 
       marginBottom: 8 
     },
-    reportTitle: { fontSize: 16, fontWeight: 'bold', color: '#2c3e50', flex: 1, marginRight: 10 },
+    reportTitle: { fontSize: 16, fontWeight: 'bold', color: COLORS.text, flex: 1, marginRight: 10 },
     statusBadge: {
       paddingHorizontal: 8,
       paddingVertical: 4,
@@ -763,34 +764,34 @@ const styles = StyleSheet.create({
     },
     locationText: {
       fontSize: 12,
-      color: '#7f8c8d',
+      color: COLORS.textMuted,
       marginLeft: 4,
       flex: 1,
     },
-    reportDescription: { fontSize: 14, color: '#555', lineHeight: 20, marginBottom: 12 },
+    reportDescription: { fontSize: 14, color: COLORS.textSecondary, lineHeight: 20, marginBottom: 12 },
     reportFooter: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
         borderTopWidth: 1,
-        borderTopColor: '#f0f0f0',
+        borderTopColor: COLORS.background,
         paddingTop: 10,
     },
     authorText: {
         fontSize: 12,
-        color: '#888',
+        color: COLORS.textMuted,
         flex: 1,
     },
     reportDate: { 
         fontSize: 12, 
-        color: '#888',
+        color: COLORS.textMuted,
         marginLeft: 10,
     },
 
     agencyInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ecf0f1',
+    backgroundColor: COLORS.border,
     paddingVertical: 5,
     paddingHorizontal: 8,
     borderRadius: 6,
@@ -800,14 +801,14 @@ const styles = StyleSheet.create({
     marginLeft: 6,
     fontSize: 12,
     fontWeight: '500',
-    color: '#34495e',
+    color: COLORS.text,
   },
 
     emptyContainer: { alignItems: 'center', marginTop: 50, padding: 20 },
-    emptyText: { color: '#666', fontSize: 16, textAlign: 'center' },
+    emptyText: { color: COLORS.textSecondary, fontSize: 16, textAlign: 'center' },
     clearFiltersButton: {
       marginTop: 14,
-      backgroundColor: '#2c3e50',
+      backgroundColor: COLORS.text,
       paddingHorizontal: 16,
       paddingVertical: 10,
       borderRadius: 10,

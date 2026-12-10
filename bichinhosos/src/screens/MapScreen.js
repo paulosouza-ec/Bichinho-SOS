@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -35,10 +36,10 @@ const QUICK_FILTERS = [
 ];
 
 const LEGEND_ITEMS = [
-  { label: 'Alta', color: '#e74c3c' },
-  { label: 'Média', color: '#f39c12' },
-  { label: 'Baixa', color: '#3498db' },
-  { label: 'Resolvido', color: '#2ecc71' },
+  { label: 'Alta', color: COLORS.dangerAccent },
+  { label: 'Média', color: COLORS.warningAccent },
+  { label: 'Baixa', color: COLORS.secondary },
+  { label: 'Resolvido', color: COLORS.primary },
 ];
 
 const MapScreen = ({ navigation, route }) => {
@@ -183,7 +184,7 @@ const MapScreen = ({ navigation, route }) => {
         <View style={styles.headerLeft}>
           {isStackScreen && (
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-              <MaterialIcons name="arrow-back" size={22} color="#2c3e50" />
+              <MaterialIcons name="arrow-back" size={22} color={COLORS.text} />
             </TouchableOpacity>
           )}
           <View>
@@ -201,7 +202,7 @@ const MapScreen = ({ navigation, route }) => {
             onPress={() => setFilterModalVisible(true)}
             activeOpacity={0.8}
           >
-            <MaterialIcons name="tune" size={22} color="#2c3e50" />
+            <MaterialIcons name="tune" size={22} color={COLORS.text} />
             {activeModalCount > 0 && (
               <View style={styles.filterBadge}>
                 <Text style={styles.filterBadgeText}>{activeModalCount}</Text>
@@ -214,7 +215,7 @@ const MapScreen = ({ navigation, route }) => {
             onPress={loadMapReports}
             activeOpacity={0.8}
           >
-            <MaterialIcons name="refresh" size={22} color="#2c3e50" />
+            <MaterialIcons name="refresh" size={22} color={COLORS.text} />
           </TouchableOpacity>
         </View>
       </View>
@@ -240,7 +241,7 @@ const MapScreen = ({ navigation, route }) => {
                 <MaterialIcons
                   name={filter.icon}
                   size={15}
-                  color={active ? '#fff' : '#2c3e50'}
+                  color={active ? '#fff' : COLORS.text}
                 />
                 <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
                   {filter.label}
@@ -280,15 +281,15 @@ const MapScreen = ({ navigation, route }) => {
           activeOpacity={0.85}
         >
           {locating ? (
-            <ActivityIndicator size="small" color="#27ae60" />
+            <ActivityIndicator size="small" color={COLORS.primary} />
           ) : (
-            <MaterialIcons name="my-location" size={22} color="#27ae60" />
+            <MaterialIcons name="my-location" size={22} color={COLORS.primary} />
           )}
         </TouchableOpacity>
 
         {!loading && reports.length === 0 && (
           <View style={styles.emptyBanner}>
-            <MaterialIcons name="location-off" size={18} color="#7f8c8d" />
+            <MaterialIcons name="location-off" size={18} color={COLORS.textMuted} />
             <Text style={styles.emptyBannerText}>
               Nenhuma denúncia com localização no mapa para este filtro.
             </Text>
@@ -308,7 +309,7 @@ const MapScreen = ({ navigation, route }) => {
                       styles.statusPill,
                       {
                         backgroundColor:
-                          REPORT_STATUS_MAP[selectedReport.status]?.color || '#7f8c8d',
+                          REPORT_STATUS_MAP[selectedReport.status]?.color || COLORS.textMuted,
                       },
                     ]}
                   >
@@ -333,7 +334,7 @@ const MapScreen = ({ navigation, route }) => {
                 onPress={() => setSelectedReportId(null)}
                 style={styles.closePreviewBtn}
               >
-                <MaterialIcons name="close" size={18} color="#576574" />
+                <MaterialIcons name="close" size={18} color={COLORS.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -344,7 +345,7 @@ const MapScreen = ({ navigation, route }) => {
 
             {!!selectedReport.location && (
               <View style={styles.previewLocationRow}>
-                <MaterialIcons name="location-on" size={14} color="#27ae60" />
+                <MaterialIcons name="location-on" size={14} color={COLORS.primary} />
                 <Text style={styles.previewLocationText} numberOfLines={1}>
                   {selectedReport.location}
                 </Text>
@@ -374,7 +375,7 @@ const MapScreen = ({ navigation, route }) => {
                 }
                 activeOpacity={0.85}
               >
-                <MaterialIcons name="directions" size={17} color="#27ae60" />
+                <MaterialIcons name="directions" size={17} color={COLORS.primary} />
                 <Text style={styles.routeButtonText}>Rota</Text>
               </TouchableOpacity>
             </View>
@@ -398,7 +399,7 @@ const MapScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f0f2f5' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     backgroundColor: '#fff',
     paddingHorizontal: 16,
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#ebedef',
+    borderBottomColor: COLORS.background,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -418,18 +419,18 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#f4f6f8',
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   headerActions: {
@@ -441,7 +442,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#f4f6f8',
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
@@ -453,7 +454,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -465,7 +466,7 @@ const styles = StyleSheet.create({
   filterBarWrapper: {
     backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: '#ebedef',
+    borderBottomColor: COLORS.background,
   },
   filterBar: {
     paddingHorizontal: 14,
@@ -479,18 +480,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: '#f4f6f8',
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: '#e1e5ea',
+    borderColor: COLORS.border,
   },
   filterChipActive: {
-    backgroundColor: '#27ae60',
-    borderColor: '#27ae60',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   filterChipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   filterChipTextActive: {
     color: '#fff',
@@ -532,7 +533,7 @@ const styles = StyleSheet.create({
   legendText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   gpsFab: {
     position: 'absolute',
@@ -567,7 +568,7 @@ const styles = StyleSheet.create({
   emptyBannerText: {
     flex: 1,
     fontSize: 12,
-    color: '#576574',
+    color: COLORS.textSecondary,
   },
   previewCard: {
     position: 'absolute',
@@ -591,7 +592,7 @@ const styles = StyleSheet.create({
   previewTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 4,
   },
   previewMetaRow: {
@@ -611,19 +612,19 @@ const styles = StyleSheet.create({
   },
   previewAuthor: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     flexShrink: 1,
   },
   distanceText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#27ae60',
+    color: COLORS.primary,
   },
   closePreviewBtn: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#f4f6f8',
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -636,7 +637,7 @@ const styles = StyleSheet.create({
   previewLocationText: {
     flex: 1,
     fontSize: 12,
-    color: '#576574',
+    color: COLORS.textSecondary,
   },
   previewActions: {
     flexDirection: 'row',
@@ -649,7 +650,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     paddingVertical: 10,
     borderRadius: 10,
   },
@@ -663,15 +664,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: '#b7e4c7',
+    borderColor: COLORS.primaryBorder,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
   },
   routeButtonText: {
-    color: '#27ae60',
+    color: COLORS.primary,
     fontWeight: 'bold',
     fontSize: 14,
   },

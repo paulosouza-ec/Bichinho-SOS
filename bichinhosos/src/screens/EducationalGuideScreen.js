@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,8 +18,8 @@ const SITUATION_GUIDES = [
   {
     key: 'abandoned',
     icon: 'pets',
-    color: '#2980b9',
-    backgroundColor: '#ebf5fb',
+    color: COLORS.secondary,
+    backgroundColor: COLORS.secondarySoft,
     title: 'Abandono',
     steps: [
       'Anote o endereço, horário e pontos de referência; registre imagens apenas se for seguro.',
@@ -29,8 +30,8 @@ const SITUATION_GUIDES = [
   {
     key: 'abuse',
     icon: 'report-problem',
-    color: '#8e44ad',
-    backgroundColor: '#f5eef8',
+    color: COLORS.purple,
+    backgroundColor: COLORS.purpleSoft,
     title: 'Suspeita de maus-tratos',
     steps: [
       'Priorize sua segurança: não confronte a pessoa suspeita nem entre em propriedade privada.',
@@ -41,8 +42,8 @@ const SITUATION_GUIDES = [
   {
     key: 'wildlife',
     icon: 'forest',
-    color: '#218c74',
-    backgroundColor: '#e8f8f5',
+    color: COLORS.secondary,
+    backgroundColor: COLORS.secondarySoft,
     title: 'Animal silvestre',
     steps: [
       'Mantenha distância e afaste crianças e animais domésticos.',
@@ -53,8 +54,8 @@ const SITUATION_GUIDES = [
   {
     key: 'puppies',
     icon: 'favorite',
-    color: '#d35400',
-    backgroundColor: '#fef5e7',
+    color: COLORS.warm,
+    backgroundColor: COLORS.warningSoft,
     title: 'Filhotes em risco',
     steps: [
       'Observe à distância se a mãe está por perto; evite separar a ninhada sem orientação.',
@@ -65,8 +66,8 @@ const SITUATION_GUIDES = [
   {
     key: 'accident',
     icon: 'warning',
-    color: '#c0392b',
-    backgroundColor: '#fdecea',
+    color: COLORS.danger,
+    backgroundColor: COLORS.dangerSoft,
     title: 'Acidente ou atropelamento',
     steps: [
       'Cuide primeiro da sua segurança e não entre no fluxo de veículos.',
@@ -173,7 +174,7 @@ const EducationalGuideScreen = () => {
     >
       <View style={styles.heroCard}>
         <View style={styles.heroIconCircle}>
-          <MaterialIcons name="menu-book" size={27} color="#27ae60" />
+          <MaterialIcons name="menu-book" size={27} color={COLORS.primary} />
         </View>
         <View style={styles.heroTextBox}>
           <Text style={styles.heroTitle}>Base Educacional</Text>
@@ -184,7 +185,7 @@ const EducationalGuideScreen = () => {
       </View>
 
       <View style={styles.disclaimerCard}>
-        <MaterialIcons name="info-outline" size={23} color="#b9770e" />
+        <MaterialIcons name="info-outline" size={23} color={COLORS.warning} />
         <View style={styles.disclaimerContent}>
           <Text style={styles.disclaimerTitle}>Informação educativa</Text>
           <Text style={styles.disclaimerText}>
@@ -222,21 +223,21 @@ const EducationalGuideScreen = () => {
       <Text style={styles.sectionTitle}>Primeiros cuidados gerais</Text>
       <View style={styles.card}>
         <View style={[styles.tipRow, styles.tipSpacing]}>
-          <MaterialIcons name="health-and-safety" size={19} color="#27ae60" style={styles.tipIcon} />
+          <MaterialIcons name="health-and-safety" size={19} color={COLORS.primary} style={styles.tipIcon} />
           <Text style={styles.tipText}>
             Proteja primeiro as pessoas. Se for seguro, reduza o movimento ao redor e mantenha
             crianças e outros animais afastados.
           </Text>
         </View>
         <View style={[styles.tipRow, styles.tipSpacing]}>
-          <MaterialIcons name="do-not-disturb-alt" size={19} color="#c0392b" style={styles.tipIcon} />
+          <MaterialIcons name="do-not-disturb-alt" size={19} color={COLORS.danger} style={styles.tipIcon} />
           <Text style={styles.tipText}>
             Não dê medicamentos, não force comida ou água e não tente imobilizar ou transportar
             um animal ferido sem orientação profissional.
           </Text>
         </View>
         <View style={styles.tipRow}>
-          <MaterialIcons name="local-hospital" size={19} color="#2980b9" style={styles.tipIcon} />
+          <MaterialIcons name="local-hospital" size={19} color={COLORS.secondary} style={styles.tipIcon} />
           <Text style={styles.tipText}>
             Em atropelamento, dificuldade para respirar, sangramento intenso ou convulsão,
             procure atendimento veterinário urgente.
@@ -257,7 +258,7 @@ const EducationalGuideScreen = () => {
             setLocationCoordinates(null);
           }}
           placeholder="Ex.: Campinas, SP"
-          placeholderTextColor="#95a5a6"
+          placeholderTextColor={COLORS.textMuted}
           accessibilityLabel="Cidade e estado para buscar contatos"
         />
         <TouchableOpacity
@@ -267,9 +268,9 @@ const EducationalGuideScreen = () => {
           activeOpacity={0.8}
         >
           {gettingLocation ? (
-            <ActivityIndicator size="small" color="#27ae60" />
+            <ActivityIndicator size="small" color={COLORS.primary} />
           ) : (
-            <MaterialIcons name="my-location" size={18} color="#27ae60" />
+            <MaterialIcons name="my-location" size={18} color={COLORS.primary} />
           )}
           <Text style={styles.locationButtonText}>
             {gettingLocation ? 'Localizando...' : 'Usar minha localização'}
@@ -285,10 +286,10 @@ const EducationalGuideScreen = () => {
               activeOpacity={0.75}
             >
               <View style={styles.contactIconBox}>
-                <MaterialIcons name={contact.icon} size={21} color="#27ae60" />
+                <MaterialIcons name={contact.icon} size={21} color={COLORS.primary} />
               </View>
               <Text style={styles.contactTitle}>{contact.title}</Text>
-              <MaterialIcons name="open-in-new" size={18} color="#7f8c8d" />
+              <MaterialIcons name="open-in-new" size={18} color={COLORS.textMuted} />
             </TouchableOpacity>
           ))}
         </View>
@@ -301,7 +302,7 @@ const EducationalGuideScreen = () => {
               onPress={() => handleOpenOfficialResource(resource.url)}
               activeOpacity={0.75}
             >
-              <MaterialIcons name="open-in-new" size={16} color="#2980b9" />
+              <MaterialIcons name="open-in-new" size={16} color={COLORS.secondary} />
               <Text style={styles.officialResourceText}>{resource.title}</Text>
             </TouchableOpacity>
           ))}
@@ -320,7 +321,7 @@ const EducationalGuideScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
   },
   content: {
     padding: 16,
@@ -343,7 +344,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -354,23 +355,23 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   heroSubtitle: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 4,
     lineHeight: 18,
   },
   disclaimerCard: {
-    backgroundColor: '#fef9e7',
+    backgroundColor: COLORS.warningSoft,
     borderRadius: 14,
     padding: 14,
     marginBottom: 20,
     flexDirection: 'row',
     alignItems: 'flex-start',
     borderWidth: 1,
-    borderColor: '#f9e79f',
+    borderColor: COLORS.warningBorder,
   },
   disclaimerContent: {
     flex: 1,
@@ -379,18 +380,18 @@ const styles = StyleSheet.create({
   disclaimerTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#7d6608',
+    color: COLORS.warning,
     marginBottom: 3,
   },
   disclaimerText: {
     fontSize: 13,
-    color: '#7d6608',
+    color: COLORS.warning,
     lineHeight: 19,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 10,
     marginTop: 4,
   },
@@ -422,7 +423,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   guideStep: {
     flexDirection: 'row',
@@ -433,7 +434,7 @@ const styles = StyleSheet.create({
     width: 21,
     height: 21,
     borderRadius: 11,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 9,
@@ -442,12 +443,12 @@ const styles = StyleSheet.create({
   guideStepNumberText: {
     fontSize: 11,
     fontWeight: 'bold',
-    color: '#218c54',
+    color: COLORS.primary,
   },
   guideStepText: {
     flex: 1,
     fontSize: 13,
-    color: '#576574',
+    color: COLORS.textSecondary,
     lineHeight: 19,
   },
   card: {
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
   tipText: {
     flex: 1,
     fontSize: 13,
-    color: '#2c3e50',
+    color: COLORS.text,
     lineHeight: 19,
   },
   contactCard: {
@@ -491,18 +492,18 @@ const styles = StyleSheet.create({
   },
   contactDescription: {
     fontSize: 13,
-    color: '#576574',
+    color: COLORS.textSecondary,
     lineHeight: 19,
     marginBottom: 10,
   },
   regionInput: {
     borderWidth: 1,
-    borderColor: '#dfe6e9',
+    borderColor: COLORS.border,
     borderRadius: 10,
     paddingHorizontal: 12,
     height: 46,
     fontSize: 14,
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   locationButton: {
     flexDirection: 'row',
@@ -514,28 +515,28 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   locationButtonText: {
-    color: '#218c54',
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: '600',
     marginLeft: 7,
   },
   contactList: {
     borderTopWidth: 1,
-    borderTopColor: '#f0f2f5',
+    borderTopColor: COLORS.background,
   },
   contactRow: {
     minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f2f5',
+    borderBottomColor: COLORS.background,
     paddingVertical: 7,
   },
   contactIconBox: {
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
@@ -543,7 +544,7 @@ const styles = StyleSheet.create({
   contactTitle: {
     flex: 1,
     fontSize: 13,
-    color: '#2c3e50',
+    color: COLORS.text,
     lineHeight: 18,
     marginRight: 8,
   },
@@ -556,17 +557,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   officialResourceText: {
-    color: '#2980b9',
+    color: COLORS.secondary,
     fontSize: 12,
     fontWeight: '600',
     marginLeft: 7,
   },
   contactDisclaimer: {
     borderTopWidth: 1,
-    borderTopColor: '#f0f2f5',
+    borderTopColor: COLORS.background,
     paddingTop: 10,
     marginTop: 4,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     fontSize: 11,
     lineHeight: 16,
   },

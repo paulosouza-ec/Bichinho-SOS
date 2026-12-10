@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState } from 'react';
 import {
   View,
@@ -33,12 +34,12 @@ const PasswordField = ({
         <MaterialIcons
           name="lock-outline"
           size={20}
-          color={isFocused ? '#27ae60' : '#7f8c8d'}
+          color={isFocused ? COLORS.primary : COLORS.textMuted}
           style={styles.inputIcon}
         />
         <TextInput
           style={styles.input}
-          placeholderTextColor="#95a5a6"
+          placeholderTextColor={COLORS.textMuted}
           secureTextEntry={!showPassword}
           onFocus={() => setFocusedField(fieldKey)}
           onBlur={() => setFocusedField(null)}
@@ -48,7 +49,7 @@ const PasswordField = ({
           <MaterialIcons
             name={showPassword ? 'visibility-off' : 'visibility'}
             size={20}
-            color="#7f8c8d"
+            color={COLORS.textMuted}
           />
         </TouchableOpacity>
       </View>
@@ -113,7 +114,7 @@ const ResetPasswordScreen = ({ route, navigation }) => {
     <View style={styles.container}>
       <View style={[styles.topHeader, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={22} color="#2c3e50" />
+          <MaterialIcons name="arrow-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
         <View style={styles.topHeaderText}>
           <Text style={styles.topHeaderSubtitle}>Etapa {step} de 2</Text>
@@ -154,7 +155,7 @@ const ResetPasswordScreen = ({ route, navigation }) => {
               <MaterialIcons
                 name={step === 1 ? 'mark-email-read' : 'verified-user'}
                 size={32}
-                color="#27ae60"
+                color={COLORS.primary}
               />
             </View>
 
@@ -175,7 +176,7 @@ const ResetPasswordScreen = ({ route, navigation }) => {
                   >
                     <TextInput
                       placeholder="000000"
-                      placeholderTextColor="#95a5a6"
+                      placeholderTextColor={COLORS.textMuted}
                       value={code}
                       onChangeText={setCode}
                       keyboardType="number-pad"
@@ -272,7 +273,7 @@ const ResetPasswordScreen = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   flexContainer: {
     flex: 1,
@@ -285,13 +286,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: COLORS.border,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -301,12 +302,12 @@ const styles = StyleSheet.create({
   },
   topHeaderSubtitle: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   topHeaderTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   headerSpacer: {
     width: 40,
@@ -329,16 +330,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: COLORS.border,
   },
   stepChipActive: {
-    backgroundColor: '#2c3e50',
-    borderColor: '#2c3e50',
+    backgroundColor: COLORS.text,
+    borderColor: COLORS.text,
   },
   stepChipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   stepChipTextActive: {
     color: '#fff',
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
   stepConnector: {
     width: 24,
     height: 1.5,
-    backgroundColor: '#dcdde1',
+    backgroundColor: COLORS.border,
     marginHorizontal: 8,
   },
   card: {
@@ -363,7 +364,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
@@ -372,13 +373,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     textAlign: 'center',
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 14,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 22,
@@ -389,20 +390,20 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#34495e',
+    color: COLORS.text,
     marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     paddingHorizontal: 14,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   inputContainerFocused: {
-    borderColor: '#27ae60',
+    borderColor: COLORS.primary,
     backgroundColor: '#fff',
   },
   inputIcon: {
@@ -411,7 +412,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: 46,
-    color: '#2c3e50',
+    color: COLORS.text,
     fontSize: 15,
     paddingVertical: 10,
   },
@@ -425,7 +426,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   button: {
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     height: 52,
     flexDirection: 'row',
@@ -439,7 +440,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
   },
   disabledButton: {
-    backgroundColor: '#a5d6a7',
+    backgroundColor: COLORS.primaryBorder,
   },
   buttonIcon: {
     marginRight: 8,

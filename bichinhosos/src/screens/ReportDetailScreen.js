@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
@@ -47,10 +48,10 @@ const DetailVideoPlayer = ({ uri }) => {
 };
 
 const statusMap = {
-  pending: { text: 'Pendente', color: '#f39c12' },
-  in_progress: { text: 'Em Andamento', color: '#9b59b6' },
-  resolved: { text: 'Resolvido', color: '#2ecc71' },
-  invalid: { text: 'Inválido', color: '#e74c3c' }
+  pending: { text: 'Pendente', color: COLORS.warningAccent },
+  in_progress: { text: 'Em Andamento', color: COLORS.purple },
+  resolved: { text: 'Resolvido', color: COLORS.primary },
+  invalid: { text: 'Inválido', color: COLORS.dangerAccent }
 };
 
 // Componente base para evitar repetição de código
@@ -76,7 +77,7 @@ const BaseComment = ({ item, user, onReply, onEdit, onDelete, editingComment, ed
                       <Text style={styles.editButtonText}>Cancelar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={handleEditComment}>
-                      <Text style={[styles.editButtonText, { color: '#27ae60' }]}>Salvar</Text>
+                      <Text style={[styles.editButtonText, { color: COLORS.primary }]}>Salvar</Text>
                   </TouchableOpacity>
               </View>
           </View>
@@ -97,7 +98,7 @@ const BaseComment = ({ item, user, onReply, onEdit, onDelete, editingComment, ed
                       </TouchableOpacity>
                       <Text style={styles.footerSeparator}>·</Text>
                       <TouchableOpacity onPress={() => onDelete(item.id)}>
-                          <Text style={[styles.footerActionText, { color: '#e74c3c' }]}>Excluir</Text>
+                          <Text style={[styles.footerActionText, { color: COLORS.dangerAccent }]}>Excluir</Text>
                       </TouchableOpacity>
                   </>
               )}
@@ -274,8 +275,8 @@ const refreshReport = useCallback(async () => {
                     style={[styles.actionButton, styles.dropButton]} 
                     onPress={() => handleStatusUpdate('pending')}
                     disabled={actionLoading}>
-                    <MaterialIcons name="undo" size={20} color="#34495e" />
-                     {actionLoading ? <ActivityIndicator color="#34495e" style={{marginLeft: 10}}/> : <Text style={[styles.actionButtonText, { color: '#34495e' }]}>Liberar Caso</Text>}
+                    <MaterialIcons name="undo" size={20} color={COLORS.text} />
+                     {actionLoading ? <ActivityIndicator color={COLORS.text} style={{marginLeft: 10}}/> : <Text style={[styles.actionButtonText, { color: COLORS.text }]}>Liberar Caso</Text>}
                 </TouchableOpacity>
             </View>
         );
@@ -305,7 +306,7 @@ const refreshReport = useCallback(async () => {
       <View style={styles.agencyNotesContainer}>
         <View style={styles.agencyNotesHeader}>
           <View style={styles.agencyNotesTitleRow}>
-            <MaterialIcons name="lock" size={18} color="#2c3e50" />
+            <MaterialIcons name="lock" size={18} color={COLORS.text} />
             <Text style={styles.agencyNotesTitle}>Notas Internas da Agência</Text>
           </View>
           <View style={styles.privateBadge}>
@@ -317,7 +318,7 @@ const refreshReport = useCallback(async () => {
           <TextInput
             style={styles.noteInput}
             placeholder="Registrar observação interna..."
-            placeholderTextColor="#95a5a6"
+            placeholderTextColor={COLORS.textMuted}
             value={newAgencyNote}
             onChangeText={setNewAgencyNote}
             multiline
@@ -593,7 +594,7 @@ const refreshReport = useCallback(async () => {
             </Text>
             <Text style={styles.reportDate}>{moment(report.created_at).format('DD [de] MMMM, YYYY [às] HH:mm')}</Text>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: statusMap[report.status]?.color || '#7f8c8d' }]}>
+          <View style={[styles.statusBadge, { backgroundColor: statusMap[report.status]?.color || COLORS.textMuted }]}>
             <Text style={styles.statusBadgeText}>{statusMap[report.status]?.text}</Text>
           </View>
         </View>
@@ -603,7 +604,7 @@ const refreshReport = useCallback(async () => {
 
         {report.status === 'in_progress' && report.agency_name && (
             <View style={styles.infoRow}>
-                <MaterialIcons name="security" size={16} color="#7f8c8d" />
+                <MaterialIcons name="security" size={16} color={COLORS.textMuted} />
                 <Text style={styles.infoText}>Tratado por: {report.agency_name}</Text>
             </View>
         )}
@@ -616,7 +617,7 @@ const refreshReport = useCallback(async () => {
             disabled={!hasValidCoordinates(report)}
             activeOpacity={0.8}
           >
-            <MaterialIcons name="location-on" size={21} color="#27ae60" />
+            <MaterialIcons name="location-on" size={21} color={COLORS.primary} />
             <View style={styles.locationLinkTextWrap}>
               <Text style={styles.locationLinkAddress}>
                 {report.location || 'Local da denúncia'}
@@ -628,7 +629,7 @@ const refreshReport = useCallback(async () => {
               </Text>
             </View>
             {hasValidCoordinates(report) && (
-              <MaterialIcons name="map" size={20} color="#27ae60" />
+              <MaterialIcons name="map" size={20} color={COLORS.primary} />
             )}
           </TouchableOpacity>
         )}
@@ -651,15 +652,15 @@ const refreshReport = useCallback(async () => {
 
         <View style={styles.cardFooter}>
           <TouchableOpacity style={styles.footerButton} onPress={handleLike}>
-            <FontAwesome name={liked ? "heart" : "heart-o"} size={22} color={liked ? "#e74c3c" : "#7f8c8d"} />
+            <FontAwesome name={liked ? "heart" : "heart-o"} size={22} color={liked ? COLORS.dangerAccent : COLORS.textMuted} />
             <Text style={styles.footerButtonText}>{likesCount}</Text>
           </TouchableOpacity>
           <View style={styles.footerButton}>
-            <MaterialIcons name="comment" size={22} color="#7f8c8d" />
+            <MaterialIcons name="comment" size={22} color={COLORS.textMuted} />
             <Text style={styles.footerButtonText}>{comments.length}</Text>
           </View>
           <TouchableOpacity style={styles.footerButton} onPress={onShare}>
-            <MaterialIcons name="share" size={22} color="#7f8c8d" />
+            <MaterialIcons name="share" size={22} color={COLORS.textMuted} />
             <Text style={styles.footerButtonText}>Compartilhar</Text>
           </TouchableOpacity>
         </View>
@@ -669,14 +670,14 @@ const refreshReport = useCallback(async () => {
   );
 
   if (loading) {
-    return <ActivityIndicator size="large" color="#27ae60" style={{ flex: 1, backgroundColor: '#f8f9fa' }} />;
+    return <ActivityIndicator size="large" color={COLORS.primary} style={{ flex: 1, backgroundColor: COLORS.background }} />;
   }
 
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerButton}>
-          <Ionicons name="arrow-back" size={26} color="#2c3e50" />
+          <Ionicons name="arrow-back" size={26} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Detalhes</Text>
         {canEditReport && (
@@ -684,7 +685,7 @@ const refreshReport = useCallback(async () => {
             onPress={handleEditReport}
             style={styles.headerButton}
           >
-            <MaterialIcons name="edit" size={24} color="#2c3e50" />
+            <MaterialIcons name="edit" size={24} color={COLORS.text} />
           </TouchableOpacity>
         )}
       </View>
@@ -711,7 +712,7 @@ const refreshReport = useCallback(async () => {
             <View style={styles.replyingToContainer}>
               <Text style={styles.replyingToText}>Respondendo a {replyingTo.user_name}</Text>
               <TouchableOpacity onPress={() => setReplyingTo(null)}>
-                <MaterialIcons name="close" size={18} color="#e74c3c" />
+                <MaterialIcons name="close" size={18} color={COLORS.dangerAccent} />
               </TouchableOpacity>
             </View>
           )}
@@ -719,7 +720,7 @@ const refreshReport = useCallback(async () => {
             <TextInput
               style={styles.commentInput}
               placeholder="Adicione um comentário..."
-              placeholderTextColor="#888"
+              placeholderTextColor={COLORS.textMuted}
               value={newComment}
               onChangeText={setNewComment}
               multiline
@@ -752,14 +753,14 @@ const refreshReport = useCallback(async () => {
                     styles.modalIconBadge,
                     {
                       backgroundColor:
-                        resolutionModalStatus === 'resolved' ? '#eafaf1' : '#fdecea',
+                        resolutionModalStatus === 'resolved' ? COLORS.primarySoft : COLORS.dangerSoft,
                     },
                   ]}
                 >
                   <MaterialIcons
                     name={resolutionModalStatus === 'resolved' ? 'check-circle' : 'cancel'}
                     size={24}
-                    color={resolutionModalStatus === 'resolved' ? '#27ae60' : '#e74c3c'}
+                    color={resolutionModalStatus === 'resolved' ? COLORS.primary : COLORS.dangerAccent}
                   />
                 </View>
                 <View style={styles.modalHeaderText}>
@@ -776,7 +777,7 @@ const refreshReport = useCallback(async () => {
                   onPress={closeResolutionModal}
                   disabled={actionLoading || uploadingResolutionPhoto}
                 >
-                  <MaterialIcons name="close" size={22} color="#7f8c8d" />
+                  <MaterialIcons name="close" size={22} color={COLORS.textMuted} />
                 </TouchableOpacity>
               </View>
 
@@ -788,7 +789,7 @@ const refreshReport = useCallback(async () => {
                     ? 'Ex: Animal resgatado e encaminhado para atendimento veterinário...'
                     : 'Ex: Endereço não encontrado ou denúncia em duplicidade...'
                 }
-                placeholderTextColor="#95a5a6"
+                placeholderTextColor={COLORS.textMuted}
                 value={resolutionNote}
                 onChangeText={setResolutionNote}
                 multiline
@@ -809,7 +810,7 @@ const refreshReport = useCallback(async () => {
                       onPress={handlePickResolutionPhoto}
                       disabled={uploadingResolutionPhoto || actionLoading}
                     >
-                      <MaterialIcons name="edit" size={14} color="#2c3e50" />
+                      <MaterialIcons name="edit" size={14} color={COLORS.text} />
                       <Text style={styles.modalPhotoChipText}>Trocar</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
@@ -817,8 +818,8 @@ const refreshReport = useCallback(async () => {
                       onPress={() => setResolutionPhotoUri(null)}
                       disabled={uploadingResolutionPhoto || actionLoading}
                     >
-                      <MaterialIcons name="delete-outline" size={14} color="#c0392b" />
-                      <Text style={[styles.modalPhotoChipText, { color: '#c0392b' }]}>
+                      <MaterialIcons name="delete-outline" size={14} color={COLORS.danger} />
+                      <Text style={[styles.modalPhotoChipText, { color: COLORS.danger }]}>
                         Remover
                       </Text>
                     </TouchableOpacity>
@@ -832,10 +833,10 @@ const refreshReport = useCallback(async () => {
                   activeOpacity={0.8}
                 >
                   {uploadingResolutionPhoto ? (
-                    <ActivityIndicator color="#27ae60" />
+                    <ActivityIndicator color={COLORS.primary} />
                   ) : (
                     <>
-                      <MaterialIcons name="add-a-photo" size={22} color="#27ae60" />
+                      <MaterialIcons name="add-a-photo" size={22} color={COLORS.primary} />
                       <Text style={styles.modalPhotoPickerText}>Anexar foto do desfecho</Text>
                     </>
                   )}
@@ -881,7 +882,7 @@ const refreshReport = useCallback(async () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8f9fa' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -890,9 +891,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: COLORS.border,
   },
-  headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#2c3e50' },
+  headerTitle: { fontSize: 20, fontWeight: 'bold', color: COLORS.text },
   headerButton: { padding: 5, width: 34, alignItems: 'center' },
   card: {
     backgroundColor: '#fff',
@@ -917,16 +918,16 @@ const styles = StyleSheet.create({
   authorName: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
-  reportDate: { fontSize: 12, color: '#7f8c8d' },
+  reportDate: { fontSize: 12, color: COLORS.textMuted },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, marginLeft: 10 },
   statusBadgeText: { color: '#fff', fontSize: 11, fontWeight: 'bold' },
-  reportTitle: { fontSize: 18, fontWeight: 'bold', color: '#34495e', marginBottom: 10 },
+  reportTitle: { fontSize: 18, fontWeight: 'bold', color: COLORS.text, marginBottom: 10 },
   infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  infoText: { fontSize: 14, color: '#7f8c8d', marginLeft: 8, flex: 1 },
-  reportDescription: { fontSize: 15, color: '#555', lineHeight: 22, marginBottom: 15 },
-  mediaContainer: { width: '100%', height: 220, borderRadius: 12, marginVertical: 10, backgroundColor: '#e0e0e0', overflow: 'hidden' },
+  infoText: { fontSize: 14, color: COLORS.textMuted, marginLeft: 8, flex: 1 },
+  reportDescription: { fontSize: 15, color: COLORS.textSecondary, lineHeight: 22, marginBottom: 15 },
+  mediaContainer: { width: '100%', height: 220, borderRadius: 12, marginVertical: 10, backgroundColor: COLORS.border, overflow: 'hidden' },
   media: { width: '100%', height: '100%' },
   
   // --- NOVOS ESTILOS PARA PAINEL DA AGÊNCIA ---
@@ -934,12 +935,12 @@ const styles = StyleSheet.create({
     marginTop: 15,
     paddingTop: 15,
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: COLORS.background,
   },
   agencyActionsTitle: {
       fontSize: 16,
       fontWeight: 'bold',
-      color: '#34495e',
+      color: COLORS.text,
       marginBottom: 15,
       textAlign: 'center',
   },
@@ -967,25 +968,25 @@ const styles = StyleSheet.create({
       justifyContent: 'space-between',
   },
   claimButton: {
-      backgroundColor: '#3498db', // Azul para "Assumir"
+      backgroundColor: COLORS.secondary, // Azul para "Assumir"
   },
   resolveButton: {
-      backgroundColor: '#2ecc71', // Verde para "Resolver"
+      backgroundColor: COLORS.primary, // Verde para "Resolver"
   },
   invalidButton: {
-      backgroundColor: '#e74c3c', // Vermelho para "Invalidar"
+      backgroundColor: COLORS.dangerAccent, // Vermelho para "Invalidar"
   },
   dropButton: {
-      backgroundColor: '#ecf0f1',
+      backgroundColor: COLORS.border,
       borderWidth: 1,
-      borderColor: '#bdc3c7',
+      borderColor: COLORS.border,
       elevation: 0,
   },
   agencyNotesContainer: {
     marginTop: 15,
     paddingTop: 15,
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: COLORS.background,
   },
   agencyNotesHeader: {
     flexDirection: 'row',
@@ -1000,11 +1001,11 @@ const styles = StyleSheet.create({
   agencyNotesTitle: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginLeft: 6,
   },
   privateBadge: {
-    backgroundColor: '#eef2f7',
+    backgroundColor: COLORS.background,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -1012,7 +1013,7 @@ const styles = StyleSheet.create({
   privateBadgeText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#576574',
+    color: COLORS.textSecondary,
   },
   noteInputRow: {
     flexDirection: 'row',
@@ -1021,17 +1022,17 @@ const styles = StyleSheet.create({
   },
   noteInput: {
     flex: 1,
-    backgroundColor: '#f4f6f8',
+    backgroundColor: COLORS.background,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 14,
-    color: '#2c3e50',
+    color: COLORS.text,
     maxHeight: 90,
   },
   noteAddButton: {
     marginLeft: 8,
-    backgroundColor: '#2c3e50',
+    backgroundColor: COLORS.text,
     width: 40,
     height: 40,
     borderRadius: 10,
@@ -1043,14 +1044,14 @@ const styles = StyleSheet.create({
   },
   emptyNotesText: {
     fontSize: 13,
-    color: '#95a5a6',
+    color: COLORS.textMuted,
     fontStyle: 'italic',
     marginBottom: 8,
   },
   noteItem: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
     borderLeftWidth: 3,
-    borderLeftColor: '#2c3e50',
+    borderLeftColor: COLORS.text,
     borderRadius: 8,
     padding: 10,
     marginBottom: 8,
@@ -1064,44 +1065,44 @@ const styles = StyleSheet.create({
   noteAuthor: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   noteDate: {
     fontSize: 11,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   noteContent: {
     fontSize: 13,
-    color: '#34495e',
+    color: COLORS.text,
     lineHeight: 18,
   },
 
-  cardFooter: { flexDirection: 'row', justifyContent: 'space-around', borderTopWidth: 1, borderTopColor: '#f0f0f0', paddingTop: 10, marginTop: 5 },
+  cardFooter: { flexDirection: 'row', justifyContent: 'space-around', borderTopWidth: 1, borderTopColor: COLORS.background, paddingTop: 10, marginTop: 5 },
   footerButton: { flexDirection: 'row', alignItems: 'center' },
-  footerButtonText: { marginLeft: 6, fontSize: 13, color: '#7f8c8d', fontWeight: '500' },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#2c3e50', paddingHorizontal: 20, marginBottom: 10 },
+  footerButtonText: { marginLeft: 6, fontSize: 13, color: COLORS.textMuted, fontWeight: '500' },
+  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: COLORS.text, paddingHorizontal: 20, marginBottom: 10 },
   commentContainer: { flexDirection: 'row', padding: 10, },
   commentContent: { flex: 1 },
   commentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  commentDate: { fontSize: 12, color: '#7f8c8d' },
-  commentText: { marginTop: 4, fontSize: 14, color: '#34495e', lineHeight: 20 },
+  commentDate: { fontSize: 12, color: COLORS.textMuted },
+  commentText: { marginTop: 4, fontSize: 14, color: COLORS.text, lineHeight: 20 },
   commentFooter: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  footerActionText: { fontSize: 12, fontWeight: 'bold', color: '#7f8c8d' },
-  footerSeparator: { marginHorizontal: 8, color: '#ccc' },
+  footerActionText: { fontSize: 12, fontWeight: 'bold', color: COLORS.textMuted },
+  footerSeparator: { marginHorizontal: 8, color: COLORS.border },
   repliesToggle: { flexDirection: 'row', alignItems: 'center', marginTop: 15 },
-  replyLine: { height: 1, width: 25, backgroundColor: '#ccc', marginRight: 10 },
-  repliesToggleText: { fontSize: 13, color: '#7f8c8d', fontWeight: '500' },
-  editInput: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10, backgroundColor: '#f8f9fa', fontSize: 14, marginTop: 5 },
+  replyLine: { height: 1, width: 25, backgroundColor: COLORS.border, marginRight: 10 },
+  repliesToggleText: { fontSize: 13, color: COLORS.textMuted, fontWeight: '500' },
+  editInput: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 10, backgroundColor: COLORS.background, fontSize: 14, marginTop: 5 },
   editButtons: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 8 },
-  editButtonText: { fontSize: 13, fontWeight: 'bold', marginLeft: 15, color: '#7f8c8d' },
+  editButtonText: { fontSize: 13, fontWeight: 'bold', marginLeft: 15, color: COLORS.textMuted },
   emptyContainer: { alignItems: 'center', padding: 40 },
-  emptyText: { color: '#888', fontSize: 16 },
-  commentInputBar: { backgroundColor: '#fff', paddingTop: 10, paddingHorizontal: 15, borderTopWidth: 1, borderTopColor: '#e0e0e0' },
+  emptyText: { color: COLORS.textMuted, fontSize: 16 },
+  commentInputBar: { backgroundColor: '#fff', paddingTop: 10, paddingHorizontal: 15, borderTopWidth: 1, borderTopColor: COLORS.border },
   commentInputContainer: { flexDirection: 'row', alignItems: 'center' },
-  commentInput: { flex: 1, backgroundColor: '#f0f2f5', borderRadius: 22, paddingHorizontal: 15, paddingVertical: Platform.OS === 'ios' ? 12 : 8, fontSize: 15, maxHeight: 100, color: '#333' },
-  sendButton: { marginLeft: 10, backgroundColor: '#27ae60', width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
-  replyingToContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#e9f5f8', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, marginBottom: 8 },
-  replyingToText: { fontSize: 13, color: '#3498db' },
+  commentInput: { flex: 1, backgroundColor: COLORS.background, borderRadius: 22, paddingHorizontal: 15, paddingVertical: Platform.OS === 'ios' ? 12 : 8, fontSize: 15, maxHeight: 100, color: COLORS.text },
+  sendButton: { marginLeft: 10, backgroundColor: COLORS.primary, width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
+  replyingToContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: COLORS.secondarySoft, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, marginBottom: 8 },
+  replyingToText: { fontSize: 13, color: COLORS.secondary },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -1139,26 +1140,26 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   modalSubtitle: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 2,
     lineHeight: 16,
   },
   modalFieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#34495e',
+    color: COLORS.text,
     marginBottom: 6,
   },
   modalTextArea: {
-    backgroundColor: '#f4f6f8',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     padding: 12,
     fontSize: 14,
-    color: '#2c3e50',
+    color: COLORS.text,
     minHeight: 96,
     textAlignVertical: 'top',
     marginBottom: 14,
@@ -1166,20 +1167,20 @@ const styles = StyleSheet.create({
   modalPhotoPicker: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#cbd5e1',
+    borderColor: COLORS.border,
     borderRadius: 12,
     height: 76,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: COLORS.background,
     marginBottom: 16,
   },
   modalPhotoPickerText: {
     marginLeft: 8,
     fontSize: 14,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   modalPhotoPreviewBox: {
     marginBottom: 16,
@@ -1188,7 +1189,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 150,
     borderRadius: 12,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: COLORS.border,
   },
   modalPhotoActions: {
     flexDirection: 'row',
@@ -1199,19 +1200,19 @@ const styles = StyleSheet.create({
   modalPhotoChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
   modalPhotoRemoveChip: {
-    backgroundColor: '#fdecea',
+    backgroundColor: COLORS.dangerSoft,
   },
   modalPhotoChipText: {
     marginLeft: 4,
     fontSize: 12,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   modalActionsRow: {
     flexDirection: 'row',
@@ -1223,12 +1224,12 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: 10,
-    backgroundColor: '#ecf0f1',
+    backgroundColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalCancelText: {
-    color: '#34495e',
+    color: COLORS.text,
     fontSize: 14,
     fontWeight: 'bold',
   },
@@ -1253,9 +1254,9 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 14,
     padding: 12,
-    backgroundColor: '#f3fbf6',
+    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: '#dceee2',
+    borderColor: COLORS.primarySoft,
     borderRadius: 10,
   },
   locationLinkTextWrap: {
@@ -1264,12 +1265,12 @@ const styles = StyleSheet.create({
   locationLinkAddress: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   locationLinkHint: {
     marginTop: 3,
     fontSize: 12,
-    color: '#27ae60',
+    color: COLORS.primary,
   },
 });
 

@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -138,7 +139,7 @@ const SettingsScreen = ({ navigation, route }) => {
   if (loading && !user) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#27ae60" />
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
@@ -149,20 +150,20 @@ const SettingsScreen = ({ navigation, route }) => {
       <View style={styles.card}>
         <View style={styles.row}>
           <View style={styles.rowIconBox}>
-            <MaterialIcons name="notifications-active" size={22} color="#27ae60" />
+            <MaterialIcons name="notifications-active" size={22} color={COLORS.primary} />
           </View>
           <View style={styles.rowContent}>
             <Text style={styles.rowTitle}>Notificações Push</Text>
             <Text style={styles.rowSubtitle}>{permissionLabel}</Text>
           </View>
           {togglingPush ? (
-            <ActivityIndicator size="small" color="#27ae60" />
+            <ActivityIndicator size="small" color={COLORS.primary} />
           ) : (
             <Switch
               value={pushEnabled}
               onValueChange={handleTogglePush}
-              trackColor={{ false: '#d0d7de', true: '#a3e4bd' }}
-              thumbColor={pushEnabled ? '#27ae60' : '#f4f6f8'}
+              trackColor={{ false: COLORS.border, true: COLORS.primaryBorder }}
+              thumbColor={pushEnabled ? COLORS.primary : COLORS.background}
             />
           )}
         </View>
@@ -175,7 +176,7 @@ const SettingsScreen = ({ navigation, route }) => {
           activeOpacity={0.75}
         >
           <View style={styles.rowIconBox}>
-            <MaterialIcons name="inbox" size={22} color="#3498db" />
+            <MaterialIcons name="inbox" size={22} color={COLORS.secondary} />
           </View>
           <View style={styles.rowContent}>
             <Text style={styles.rowTitle}>Central de Notificações</Text>
@@ -186,7 +187,7 @@ const SettingsScreen = ({ navigation, route }) => {
               <Text style={styles.unreadPillText}>{unreadCount}</Text>
             </View>
           )}
-          <MaterialIcons name="chevron-right" size={22} color="#95a5a6" />
+          <MaterialIcons name="chevron-right" size={22} color={COLORS.textMuted} />
         </TouchableOpacity>
       </View>
 
@@ -194,7 +195,7 @@ const SettingsScreen = ({ navigation, route }) => {
       <View style={styles.card}>
         <View style={styles.row}>
           <View style={styles.rowIconBox}>
-            <MaterialIcons name="verified-user" size={22} color="#27ae60" />
+            <MaterialIcons name="verified-user" size={22} color={COLORS.primary} />
           </View>
           <View style={styles.rowContent}>
             <Text style={styles.rowTitle}>{user?.name || 'Usuário'}</Text>
@@ -212,13 +213,13 @@ const SettingsScreen = ({ navigation, route }) => {
           activeOpacity={0.75}
         >
           <View style={styles.rowIconBox}>
-            <MaterialIcons name="manage-accounts" size={22} color="#2c3e50" />
+            <MaterialIcons name="manage-accounts" size={22} color={COLORS.text} />
           </View>
           <View style={styles.rowContent}>
             <Text style={styles.rowTitle}>Editar Perfil e Alterar Senha</Text>
             <Text style={styles.rowSubtitle}>Nome, apelido, telefone e credenciais</Text>
           </View>
-          <MaterialIcons name="chevron-right" size={22} color="#95a5a6" />
+          <MaterialIcons name="chevron-right" size={22} color={COLORS.textMuted} />
         </TouchableOpacity>
 
         <View style={styles.divider} />
@@ -229,13 +230,13 @@ const SettingsScreen = ({ navigation, route }) => {
           activeOpacity={0.75}
         >
           <View style={styles.rowIconBox}>
-            <MaterialIcons name="person" size={22} color="#2c3e50" />
+            <MaterialIcons name="person" size={22} color={COLORS.text} />
           </View>
           <View style={styles.rowContent}>
             <Text style={styles.rowTitle}>Meu Perfil</Text>
             <Text style={styles.rowSubtitle}>Foto, biografia e suas denúncias</Text>
           </View>
-          <MaterialIcons name="chevron-right" size={22} color="#95a5a6" />
+          <MaterialIcons name="chevron-right" size={22} color={COLORS.textMuted} />
         </TouchableOpacity>
       </View>
 
@@ -243,7 +244,7 @@ const SettingsScreen = ({ navigation, route }) => {
       <View style={styles.card}>
         <View style={styles.row}>
           <View style={styles.rowIconBox}>
-            <MaterialIcons name="lock" size={22} color="#27ae60" />
+            <MaterialIcons name="lock" size={22} color={COLORS.primary} />
           </View>
           <View style={styles.rowContent}>
             <Text style={styles.rowTitle}>Sessão Segura Ativa</Text>
@@ -254,14 +255,14 @@ const SettingsScreen = ({ navigation, route }) => {
         <View style={styles.divider} />
 
         <TouchableOpacity style={styles.row} onPress={handleLogout} activeOpacity={0.75}>
-          <View style={[styles.rowIconBox, { backgroundColor: '#fdecea' }]}>
-            <MaterialIcons name="logout" size={22} color="#c0392b" />
+          <View style={[styles.rowIconBox, { backgroundColor: COLORS.dangerSoft }]}>
+            <MaterialIcons name="logout" size={22} color={COLORS.danger} />
           </View>
           <View style={styles.rowContent}>
-            <Text style={[styles.rowTitle, { color: '#c0392b' }]}>Sair da Conta</Text>
+            <Text style={[styles.rowTitle, { color: COLORS.danger }]}>Sair da Conta</Text>
             <Text style={styles.rowSubtitle}>Encerra a sessão atual e revoga o refresh token</Text>
           </View>
-          <MaterialIcons name="chevron-right" size={22} color="#c0392b" />
+          <MaterialIcons name="chevron-right" size={22} color={COLORS.danger} />
         </TouchableOpacity>
       </View>
 
@@ -271,13 +272,13 @@ const SettingsScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f0f2f5' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: 16, paddingBottom: 32 },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   sectionHeader: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     marginBottom: 8,
@@ -305,17 +306,17 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: '#f4f6f8',
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
   rowContent: { flex: 1, marginRight: 8 },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: '#2c3e50' },
-  rowSubtitle: { fontSize: 12, color: '#7f8c8d', marginTop: 2 },
-  divider: { height: 1, backgroundColor: '#f0f2f5' },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+  rowSubtitle: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  divider: { height: 1, backgroundColor: COLORS.background },
   unreadPill: {
-    backgroundColor: '#e74c3c',
+    backgroundColor: COLORS.dangerAccent,
     borderRadius: 10,
     minWidth: 22,
     height: 22,
@@ -331,7 +332,7 @@ const styles = StyleSheet.create({
   },
   versionText: {
     textAlign: 'center',
-    color: '#95a5a6',
+    color: COLORS.textMuted,
     fontSize: 12,
     marginTop: 8,
   },

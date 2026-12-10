@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import api from './api';
+import { COLORS } from '../theme/colors';
 import {
   clearStoredPushToken,
   getStoredPushToken,
@@ -44,7 +45,7 @@ export async function registerForPushNotificationsAsync() {
           name: 'Notificações Bichinho-SOS',
           importance: Notifications.AndroidImportance?.MAX ?? 5,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#27ae60',
+          lightColor: COLORS.primary,
         });
       } catch (_) {
         // Evita que erro nativo de criação de canal impeça o fluxo de permissão/token

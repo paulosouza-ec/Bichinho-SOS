@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useEffect } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -30,7 +31,7 @@ const UserAvatar = ({ uri, size = 42, style }) => {
       <MaterialIcons
         name="person"
         size={Math.round(size * 0.54)}
-        color="#576574"
+        color={COLORS.textSecondary}
       />
     </View>
   );
@@ -39,8 +40,8 @@ const UserAvatar = ({ uri, size = 42, style }) => {
 const styles = StyleSheet.create({
   baseAvatar: {
     borderWidth: 1,
-    borderColor: '#e2e6ea',
-    backgroundColor: '#f0f2f5',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.background,
   },
   placeholder: {
     alignItems: 'center',

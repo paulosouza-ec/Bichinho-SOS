@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React from 'react';
 import {
   View,
@@ -14,8 +15,8 @@ const GUIDE_STEPS = [
   {
     step: '1',
     icon: 'add-a-photo',
-    color: '#27ae60',
-    bgColor: '#eafaf1',
+    color: COLORS.primary,
+    bgColor: COLORS.primarySoft,
     title: 'Registre uma denúncia',
     description:
       'No Feed, toque em "Nova denúncia". Preencha título, descrição, localização, categoria e nível de urgência. Você pode anexar foto ou vídeo e optar pelo envio anônimo.',
@@ -23,8 +24,8 @@ const GUIDE_STEPS = [
   {
     step: '2',
     icon: 'manage-search',
-    color: '#2980b9',
-    bgColor: '#ebf5fb',
+    color: COLORS.secondary,
+    bgColor: COLORS.secondarySoft,
     title: 'Busque e filtre ocorrências',
     description:
       'Use a lupa no topo do Feed para pesquisar por palavra-chave ou toque em "Filtrar" para selecionar categoria, urgência e status das denúncias.',
@@ -32,8 +33,8 @@ const GUIDE_STEPS = [
   {
     step: '3',
     icon: 'forum',
-    color: '#8e44ad',
-    bgColor: '#f5eef8',
+    color: COLORS.purple,
+    bgColor: COLORS.purpleSoft,
     title: 'Acompanhe e interaja',
     description:
       'Toque em qualquer denúncia para abrir os detalhes, curtir, enviar comentários e acompanhar as atualizações feitas pelas organizações responsáveis.',
@@ -41,8 +42,8 @@ const GUIDE_STEPS = [
   {
     step: '4',
     icon: 'emoji-events',
-    color: '#d35400',
-    bgColor: '#fef5e7',
+    color: COLORS.warm,
+    bgColor: COLORS.warningSoft,
     title: 'Notificações e conquistas',
     description:
       'Acompanhe alertas no sino do Feed ou ative notificações push em Configurações. Sua participação desbloqueia medalhas na tela Conquistas.',
@@ -75,7 +76,7 @@ const HowToUseScreen = ({ navigation }) => {
       >
         <View style={styles.heroCard}>
           <View style={styles.heroIconCircle}>
-            <MaterialIcons name="pets" size={28} color="#27ae60" />
+            <MaterialIcons name="pets" size={28} color={COLORS.primary} />
           </View>
           <View style={styles.heroTextBox}>
             <Text style={styles.heroTitle}>Guia rápido do Bichinho-SOS</Text>
@@ -122,7 +123,7 @@ const HowToUseScreen = ({ navigation }) => {
         <View style={styles.card}>
           {TIPS.map((tip, index) => (
             <View key={index} style={[styles.tipRow, index < TIPS.length - 1 && styles.tipSpacing]}>
-              <MaterialIcons name="check-circle" size={18} color="#27ae60" style={styles.tipIcon} />
+              <MaterialIcons name="check-circle" size={18} color={COLORS.primary} style={styles.tipIcon} />
               <Text style={styles.tipText}>{tip}</Text>
             </View>
           ))}
@@ -146,7 +147,7 @@ const HowToUseScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
   },
   scrollView: {
     flex: 1,
@@ -172,7 +173,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -183,18 +184,18 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   heroSubtitle: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 4,
     lineHeight: 18,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 10,
     marginTop: 4,
   },
@@ -226,20 +227,20 @@ const styles = StyleSheet.create({
   stepLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   stepTitle: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginTop: 2,
     marginBottom: 4,
   },
   stepDescription: {
     fontSize: 13,
-    color: '#576574',
+    color: COLORS.textSecondary,
     lineHeight: 19,
   },
   card: {
@@ -274,12 +275,12 @@ const styles = StyleSheet.create({
   statusDescription: {
     flex: 1,
     fontSize: 13,
-    color: '#576574',
+    color: COLORS.textSecondary,
     lineHeight: 18,
   },
   divider: {
     height: 1,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
   },
   tipRow: {
     flexDirection: 'row',
@@ -295,7 +296,7 @@ const styles = StyleSheet.create({
   tipText: {
     flex: 1,
     fontSize: 13,
-    color: '#2c3e50',
+    color: COLORS.text,
     lineHeight: 19,
   },
   footer: {
@@ -303,10 +304,10 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     backgroundColor: '#fff',
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: COLORS.border,
   },
   ctaButton: {
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     height: 52,
     flexDirection: 'row',

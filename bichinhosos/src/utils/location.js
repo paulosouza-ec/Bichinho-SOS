@@ -1,5 +1,6 @@
 import { Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
+import { COLORS } from '../theme/colors';
 
 export const DEFAULT_MAP_CENTER = {
   latitude: -23.55052,
@@ -99,17 +100,17 @@ export function hasValidCoordinates(report) {
 }
 
 export function getMarkerColor(report) {
-  if (!report) return '#27ae60';
-  if (report.status === 'resolved') return '#2ecc71';
-  if (report.status === 'invalid') return '#95a5a6';
+  if (!report) return COLORS.primary;
+  if (report.status === 'resolved') return COLORS.primary;
+  if (report.status === 'invalid') return COLORS.textMuted;
   switch (report.urgency) {
     case 'high':
-      return '#e74c3c';
+      return COLORS.dangerAccent;
     case 'low':
-      return '#3498db';
+      return COLORS.secondary;
     case 'medium':
     default:
-      return '#f39c12';
+      return COLORS.warningAccent;
   }
 }
 

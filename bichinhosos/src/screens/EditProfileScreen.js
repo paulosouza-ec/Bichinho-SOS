@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -203,13 +204,13 @@ const EditProfileScreen = ({ navigation, route }) => {
   };
 
   const renderNicknameStatus = () => {
-    if (isCheckingNickname) return <ActivityIndicator size="small" color="#27ae60" />;
+    if (isCheckingNickname) return <ActivityIndicator size="small" color={COLORS.primary} />;
     if (nickname.toLowerCase() !== (user?.nickname || '').toLowerCase()) {
       return (
         <MaterialIcons
           name={isNicknameAvailable ? 'check-circle' : 'error'}
           size={20}
-          color={isNicknameAvailable ? '#27ae60' : '#c0392b'}
+          color={isNicknameAvailable ? COLORS.primary : COLORS.danger}
         />
       );
     }
@@ -228,7 +229,7 @@ const EditProfileScreen = ({ navigation, route }) => {
           <MaterialIcons
             name={canOpenDrawer ? 'menu' : 'arrow-back'}
             size={22}
-            color="#2c3e50"
+            color={COLORS.text}
           />
         </TouchableOpacity>
 
@@ -247,7 +248,7 @@ const EditProfileScreen = ({ navigation, route }) => {
       <View style={styles.container}>
         {renderHeader()}
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#27ae60" />
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       </View>
     );
@@ -302,7 +303,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                 <MaterialIcons
                   name="person"
                   size={20}
-                  color={focusedField === 'name' ? '#27ae60' : '#7f8c8d'}
+                  color={focusedField === 'name' ? COLORS.primary : COLORS.textMuted}
                   style={styles.inputIcon}
                 />
                 <TextInput
@@ -310,7 +311,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                   value={name}
                   onChangeText={setName}
                   placeholder="Seu nome completo"
-                  placeholderTextColor="#95a5a6"
+                  placeholderTextColor={COLORS.textMuted}
                   onFocus={() => setFocusedField('name')}
                   onBlur={() => setFocusedField(null)}
                 />
@@ -328,7 +329,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                 <MaterialIcons
                   name="alternate-email"
                   size={20}
-                  color={focusedField === 'nickname' ? '#27ae60' : '#7f8c8d'}
+                  color={focusedField === 'nickname' ? COLORS.primary : COLORS.textMuted}
                   style={styles.inputIcon}
                 />
                 <TextInput
@@ -336,7 +337,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                   value={nickname}
                   onChangeText={setNickname}
                   placeholder="Seu nome de usuário"
-                  placeholderTextColor="#95a5a6"
+                  placeholderTextColor={COLORS.textMuted}
                   autoCapitalize="none"
                   onFocus={() => setFocusedField('nickname')}
                   onBlur={() => setFocusedField(null)}
@@ -360,7 +361,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                 <MaterialIcons
                   name="phone"
                   size={20}
-                  color={focusedField === 'phone' ? '#27ae60' : '#7f8c8d'}
+                  color={focusedField === 'phone' ? COLORS.primary : COLORS.textMuted}
                   style={styles.inputIcon}
                 />
                 <TextInput
@@ -368,7 +369,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                   value={phone}
                   onChangeText={setPhone}
                   placeholder="(00) 00000-0000"
-                  placeholderTextColor="#95a5a6"
+                  placeholderTextColor={COLORS.textMuted}
                   keyboardType="phone-pad"
                   onFocus={() => setFocusedField('phone')}
                   onBlur={() => setFocusedField(null)}
@@ -385,7 +386,7 @@ const EditProfileScreen = ({ navigation, route }) => {
             >
               <View style={styles.collapsibleLeft}>
                 <View style={styles.securityIconBadge}>
-                  <MaterialIcons name="lock-outline" size={20} color="#2c3e50" />
+                  <MaterialIcons name="lock-outline" size={20} color={COLORS.text} />
                 </View>
                 <View>
                   <Text style={styles.collapsibleTitle}>Segurança e senha</Text>
@@ -395,7 +396,7 @@ const EditProfileScreen = ({ navigation, route }) => {
               <MaterialIcons
                 name={passwordSectionVisible ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
                 size={24}
-                color="#576574"
+                color={COLORS.textSecondary}
               />
             </TouchableOpacity>
 
@@ -412,7 +413,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                     <MaterialIcons
                       name="lock"
                       size={20}
-                      color={focusedField === 'currentPassword' ? '#27ae60' : '#7f8c8d'}
+                      color={focusedField === 'currentPassword' ? COLORS.primary : COLORS.textMuted}
                       style={styles.inputIcon}
                     />
                     <TextInput
@@ -421,7 +422,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                       onChangeText={setCurrentPassword}
                       secureTextEntry
                       placeholder="Sua senha atual"
-                      placeholderTextColor="#95a5a6"
+                      placeholderTextColor={COLORS.textMuted}
                       onFocus={() => setFocusedField('currentPassword')}
                       onBlur={() => setFocusedField(null)}
                     />
@@ -439,7 +440,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                     <MaterialIcons
                       name="lock-outline"
                       size={20}
-                      color={focusedField === 'newPassword' ? '#27ae60' : '#7f8c8d'}
+                      color={focusedField === 'newPassword' ? COLORS.primary : COLORS.textMuted}
                       style={styles.inputIcon}
                     />
                     <TextInput
@@ -448,7 +449,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                       onChangeText={setNewPassword}
                       secureTextEntry
                       placeholder="Mínimo de 6 caracteres"
-                      placeholderTextColor="#95a5a6"
+                      placeholderTextColor={COLORS.textMuted}
                       onFocus={() => setFocusedField('newPassword')}
                       onBlur={() => setFocusedField(null)}
                     />
@@ -466,7 +467,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                     <MaterialIcons
                       name="lock-outline"
                       size={20}
-                      color={focusedField === 'confirmPassword' ? '#27ae60' : '#7f8c8d'}
+                      color={focusedField === 'confirmPassword' ? COLORS.primary : COLORS.textMuted}
                       style={styles.inputIcon}
                     />
                     <TextInput
@@ -475,7 +476,7 @@ const EditProfileScreen = ({ navigation, route }) => {
                       onChangeText={setConfirmPassword}
                       secureTextEntry
                       placeholder="Repita a nova senha"
-                      placeholderTextColor="#95a5a6"
+                      placeholderTextColor={COLORS.textMuted}
                       onFocus={() => setFocusedField('confirmPassword')}
                       onBlur={() => setFocusedField(null)}
                     />
@@ -519,7 +520,7 @@ const EditProfileScreen = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   flexContainer: {
     flex: 1,
@@ -537,13 +538,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: COLORS.border,
   },
   headerNavButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -553,12 +554,12 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   headerTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   headerRightSpacer: {
     width: 40,
@@ -592,7 +593,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#2c3e50',
+    backgroundColor: COLORS.text,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
@@ -601,12 +602,12 @@ const styles = StyleSheet.create({
   avatarName: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 2,
   },
   avatarHint: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   card: {
     backgroundColor: '#fff',
@@ -622,7 +623,7 @@ const styles = StyleSheet.create({
   cardSectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 14,
   },
   fieldGroup: {
@@ -631,20 +632,20 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#34495e',
+    color: COLORS.text,
     marginBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     borderRadius: 12,
     paddingHorizontal: 14,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   inputContainerFocused: {
-    borderColor: '#27ae60',
+    borderColor: COLORS.primary,
     backgroundColor: '#fff',
   },
   inputIcon: {
@@ -654,14 +655,14 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 46,
     fontSize: 15,
-    color: '#2c3e50',
+    color: COLORS.text,
     paddingVertical: 10,
   },
   validationIcon: {
     marginLeft: 8,
   },
   errorText: {
-    color: '#c0392b',
+    color: COLORS.danger,
     fontSize: 12,
     marginTop: 5,
     marginLeft: 4,
@@ -680,7 +681,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -688,28 +689,28 @@ const styles = StyleSheet.create({
   collapsibleTitle: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   collapsibleSubtitle: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   passwordSection: {
     marginTop: 16,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: '#f0f2f5',
+    borderTopColor: COLORS.background,
   },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,
     backgroundColor: '#fff',
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: COLORS.border,
   },
   saveButton: {
-    backgroundColor: '#2c3e50',
+    backgroundColor: COLORS.text,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -730,7 +731,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   disabledButton: {
-    backgroundColor: '#95a5a6',
+    backgroundColor: COLORS.textMuted,
   },
 });
 

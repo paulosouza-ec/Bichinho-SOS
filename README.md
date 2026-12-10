@@ -47,6 +47,10 @@ A base fica em uma seção própria do menu lateral, separada da tela “Como Us
 🛠️ Arquitetura e Tecnologias
 Frontend: Desenvolvido em React Native com Expo, garantindo uma experiência de usuário fluida e multiplataforma (iOS/Android).
 
+### Identidade visual
+
+A paleta compartilhada fica em `bichinhosos/src/theme/colors.js` e é usada pelas telas, componentes, navegação e estados das denúncias. O tema prioriza verde-floresta, fundos suaves e tons semânticos para urgência e erros.
+
 Backend: Construído com Node.js e Express.js, fornecendo uma API RESTful para gerenciar dados de usuários, denúncias e interações.
 
 Banco de Dados: Utiliza PostgreSQL para persistência e gerenciamento dos dados da aplicação.

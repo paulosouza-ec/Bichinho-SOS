@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useEffect } from 'react';
 import {
   Modal,
@@ -70,7 +71,7 @@ const FilterModal = ({
           <View style={styles.header}>
             <Text style={styles.title}>Filtrar denúncias</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <MaterialIcons name="close" size={20} color="#576574" />
+              <MaterialIcons name="close" size={20} color={COLORS.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -161,7 +162,7 @@ const FilterModal = ({
                       <MaterialIcons
                         name={cat.icon}
                         size={15}
-                        color={isSelected ? '#fff' : '#576574'}
+                        color={isSelected ? '#fff' : COLORS.textSecondary}
                         style={{ marginRight: 6 }}
                       />
                       <Text style={[styles.optionText, isSelected && styles.optionTextActive]}>
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#dee2e6',
+    backgroundColor: COLORS.border,
     alignSelf: 'center',
     marginBottom: 14,
   },
@@ -253,13 +254,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   closeButton: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#f1f3f5',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -272,7 +273,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: 10,
@@ -285,18 +286,18 @@ const styles = StyleSheet.create({
   optionPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f1f3f5',
+    backgroundColor: COLORS.background,
     paddingVertical: 9,
     paddingHorizontal: 14,
     borderRadius: 20,
   },
   optionPillActive: {
-    backgroundColor: '#2c3e50',
+    backgroundColor: COLORS.text,
   },
   optionText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   optionTextActive: {
     color: '#fff',
@@ -312,25 +313,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#f1f3f5',
+    borderTopColor: COLORS.background,
     gap: 12,
   },
   clearButton: {
     paddingVertical: 13,
     paddingHorizontal: 18,
     borderRadius: 12,
-    backgroundColor: '#f1f3f5',
+    backgroundColor: COLORS.background,
   },
   clearButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#576574',
+    color: COLORS.textSecondary,
   },
   applyButton: {
     flex: 1,
     paddingVertical: 13,
     borderRadius: 12,
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
   },
   applyButtonText: {

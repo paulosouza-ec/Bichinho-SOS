@@ -1,3 +1,4 @@
+import { COLORS } from '../theme/colors';
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -58,7 +59,7 @@ const AchievementsScreen = ({ route }) => {
   if (loading && !refreshing) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#27ae60" />
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
@@ -68,14 +69,14 @@ const AchievementsScreen = ({ route }) => {
       style={styles.container}
       contentContainerStyle={styles.content}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={['#27ae60']} />
+        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[COLORS.primary]} />
       }
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.summaryCard}>
         <View style={styles.summaryHeader}>
           <View style={styles.trophyCircle}>
-            <MaterialIcons name="emoji-events" size={28} color="#27ae60" />
+            <MaterialIcons name="emoji-events" size={28} color={COLORS.primary} />
           </View>
           <View style={styles.summaryTextBox}>
             <Text style={styles.summaryTitle}>Progresso na Comunidade</Text>
@@ -116,7 +117,7 @@ const AchievementsScreen = ({ route }) => {
               <MaterialIcons
                 name={item.icon || 'emoji-events'}
                 size={26}
-                color={item.earned ? '#27ae60' : '#95a5a6'}
+                color={item.earned ? COLORS.primary : COLORS.textMuted}
               />
             </View>
             <Text style={styles.badgeName}>{item.name}</Text>
@@ -134,9 +135,9 @@ const AchievementsScreen = ({ route }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f0f2f5' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: 16, paddingBottom: 32 },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0f2f5' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background },
   summaryCard: {
     backgroundColor: '#fff',
     borderRadius: 16,
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -166,40 +167,40 @@ const styles = StyleSheet.create({
   summaryTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
   },
   summarySubtitle: {
     fontSize: 13,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   progressTrack: {
     height: 8,
-    backgroundColor: '#ecf0f1',
+    backgroundColor: COLORS.border,
     borderRadius: 4,
     overflow: 'hidden',
     marginBottom: 16,
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#27ae60',
+    backgroundColor: COLORS.primary,
     borderRadius: 4,
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#f0f2f5',
+    borderTopColor: COLORS.background,
     paddingTop: 12,
   },
   statItem: { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: 18, fontWeight: 'bold', color: '#2c3e50' },
-  statLabel: { fontSize: 12, color: '#7f8c8d', marginTop: 2 },
-  statDivider: { width: 1, height: 28, backgroundColor: '#ecf0f1' },
+  statValue: { fontSize: 18, fontWeight: 'bold', color: COLORS.text },
+  statLabel: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  statDivider: { width: 1, height: 28, backgroundColor: COLORS.border },
   sectionTitle: {
     fontSize: 17,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     marginBottom: 12,
   },
   grid: {
@@ -227,44 +228,44 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 10,
   },
   badgeIconCircleEarned: {
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
   },
   badgeName: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#2c3e50',
+    color: COLORS.text,
     textAlign: 'center',
     marginBottom: 4,
   },
   badgeDescription: {
     fontSize: 12,
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 16,
     marginBottom: 10,
   },
   badgePill: {
-    backgroundColor: '#f0f2f5',
+    backgroundColor: COLORS.background,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
   },
   badgePillEarned: {
-    backgroundColor: '#eafaf1',
+    backgroundColor: COLORS.primarySoft,
   },
   badgePillText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#7f8c8d',
+    color: COLORS.textMuted,
   },
   badgePillTextEarned: {
-    color: '#27ae60',
+    color: COLORS.primary,
   },
 });
 
