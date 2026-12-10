@@ -1,5 +1,5 @@
 import { COLORS } from '../theme/colors';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,7 +12,11 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { getCurrentCoordinates, reverseGeocodeAddress } from '../utils/location';
+import {
+  getCurrentCoordinates,
+  reverseGeocodeAddress,
+  searchAddressSuggestions,
+} from '../utils/location';
 
 const SITUATION_GUIDES = [
   {
@@ -120,7 +124,52 @@ const OFFICIAL_RESOURCES = [
 const EducationalGuideScreen = () => {
   const [regionQuery, setRegionQuery] = useState('');
   const [locationCoordinates, setLocationCoordinates] = useState(null);
+  const [locationSource, setLocationSource] = useState(null);
   const [gettingLocation, setGettingLocation] = useState(false);
+  const [addressSuggestions, setAddressSuggestions] = useState([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [hasSearchedAddresses, setHasSearchedAddresses] = useState(false);
+  const [suggestionError, setSuggestionError] = useState('');
+
+  useEffect(() => {
+    const query = regionQuery.trim();
+    if (locationCoordinates || query.length < 3) {
+      setAddressSuggestions([]);
+      setLoadingSuggestions(false);
+      setHasSearchedAddresses(false);
+      setSuggestionError('');
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setAddressSuggestions([]);
+    setLoadingSuggestions(false);
+    setHasSearchedAddresses(false);
+    setSuggestionError('');
+
+    const timeout = setTimeout(async () => {
+      setLoadingSuggestions(true);
+      try {
+        const suggestions = await searchAddressSuggestions(query, controller.signal);
+        setAddressSuggestions(suggestions);
+        setHasSearchedAddresses(true);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setSuggestionError(error.message || 'Não foi possível buscar endereços.');
+          setHasSearchedAddresses(true);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingSuggestions(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [locationCoordinates, regionQuery]);
 
   const handleUseCurrentLocation = async () => {
     try {
@@ -131,6 +180,7 @@ const EducationalGuideScreen = () => {
         coordinates.longitude
       );
       setLocationCoordinates(coordinates);
+      setLocationSource('current');
       setRegionQuery(
         address || `${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`
       );
@@ -142,7 +192,7 @@ const EducationalGuideScreen = () => {
   };
 
   const handleSearchRegionalContact = async (searchTerms) => {
-    const region = locationCoordinates
+    const region = locationSource === 'current' && locationCoordinates
       ? `${locationCoordinates.latitude},${locationCoordinates.longitude}`
       : regionQuery.trim();
     if (!region) {
@@ -256,11 +306,61 @@ const EducationalGuideScreen = () => {
           onChangeText={(value) => {
             setRegionQuery(value);
             setLocationCoordinates(null);
+            setLocationSource(null);
           }}
-          placeholder="Ex.: Campinas, SP"
+          placeholder="Digite endereço, bairro ou cidade"
           placeholderTextColor={COLORS.textMuted}
           accessibilityLabel="Cidade e estado para buscar contatos"
         />
+        {!locationCoordinates &&
+          regionQuery.trim().length >= 3 &&
+          (loadingSuggestions ||
+            addressSuggestions.length > 0 ||
+            hasSearchedAddresses) && (
+            <View style={styles.suggestionsContainer}>
+              {loadingSuggestions && (
+                <View style={styles.suggestionStatus}>
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                  <Text style={styles.suggestionStatusText}>Buscando endereços...</Text>
+                </View>
+              )}
+              {!!suggestionError && (
+                <Text style={styles.suggestionMessage}>{suggestionError}</Text>
+              )}
+              {!loadingSuggestions &&
+                !suggestionError &&
+                addressSuggestions.length === 0 &&
+                hasSearchedAddresses && (
+                  <Text style={styles.suggestionMessage}>
+                    Nenhum endereço encontrado. Tente informar mais detalhes.
+                  </Text>
+                )}
+              {addressSuggestions.map((suggestion, index) => (
+                <TouchableOpacity
+                  key={`${suggestion.latitude}-${suggestion.longitude}-${index}`}
+                  style={[
+                    styles.suggestionRow,
+                    index === addressSuggestions.length - 1 && styles.lastSuggestionRow,
+                  ]}
+                  onPress={() => {
+                    setRegionQuery(suggestion.label);
+                    setLocationCoordinates({
+                      latitude: suggestion.latitude,
+                      longitude: suggestion.longitude,
+                    });
+                    setLocationSource('suggestion');
+                    setAddressSuggestions([]);
+                    setSuggestionError('');
+                    setHasSearchedAddresses(false);
+                  }}
+                  activeOpacity={0.75}
+                >
+                  <MaterialIcons name="location-on" size={18} color={COLORS.primary} />
+                  <Text style={styles.suggestionText}>{suggestion.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
         <TouchableOpacity
           style={styles.locationButton}
           onPress={handleUseCurrentLocation}
@@ -503,6 +603,52 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 46,
     fontSize: 14,
+    color: COLORS.text,
+  },
+  suggestionsContainer: {
+    marginTop: 6,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: '#fff',
+  },
+  suggestionStatus: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    gap: 8,
+  },
+  suggestionStatusText: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+  suggestionMessage: {
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.textSecondary,
+  },
+  suggestionRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.background,
+    gap: 8,
+  },
+  lastSuggestionRow: {
+    borderBottomWidth: 0,
+  },
+  suggestionText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
     color: COLORS.text,
   },
   locationButton: {

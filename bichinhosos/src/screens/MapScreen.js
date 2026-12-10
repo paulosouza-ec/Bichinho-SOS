@@ -1,5 +1,5 @@
 import { COLORS } from '../theme/colors';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -132,6 +132,15 @@ const MapScreen = ({ navigation, route }) => {
     }
   };
 
+  const ensureUserLocation = async () => {
+    if (userLocation) return;
+    try {
+      setUserLocation(await getCurrentCoordinates());
+    } catch (error) {
+      Alert.alert('Localização', error.message);
+    }
+  };
+
   const markers = useMemo(
     () =>
       reports.map((item) => ({
@@ -175,6 +184,36 @@ const MapScreen = ({ navigation, route }) => {
       )
     );
   }, [selectedReport, userLocation]);
+
+  const focusNearestReport = useCallback(() => {
+    if (!userLocation || hasValidCoordinates(focusReport) || reports.length === 0) return;
+
+    const nearest = reports.reduce((closest, report) => {
+      if (!hasValidCoordinates(report)) return closest;
+      const distance = calculateDistanceKm(
+        userLocation.latitude,
+        userLocation.longitude,
+        Number(report.latitude),
+        Number(report.longitude)
+      );
+      return !closest || distance < closest.distance
+        ? { report, distance }
+        : closest;
+    }, null);
+
+    if (!nearest) return;
+    setSelectedReportId(nearest.report.id);
+    setFocusLocation({
+      latitude: Number(nearest.report.latitude),
+      longitude: Number(nearest.report.longitude),
+      zoom: 15,
+      ts: Date.now(),
+    });
+  }, [focusReport, reports, userLocation]);
+
+  useEffect(() => {
+    focusNearestReport();
+  }, [focusNearestReport]);
 
   const activeModalCount = (selectedCategory ? 1 : 0) + (selectedUrgency ? 1 : 0);
 
@@ -235,6 +274,7 @@ const MapScreen = ({ navigation, route }) => {
                 onPress={() => {
                   setQuickFilter(filter.key);
                   setSelectedReportId(null);
+                  if (!userLocation) ensureUserLocation();
                 }}
                 activeOpacity={0.8}
               >
@@ -392,6 +432,7 @@ const MapScreen = ({ navigation, route }) => {
           setSelectedCategory(category);
           setSelectedUrgency(urgency);
           setSelectedReportId(null);
+          if (!userLocation) ensureUserLocation();
         }}
       />
     </View>

@@ -195,14 +195,6 @@ function DrawerNavigator({ route }) {
         }}
       />
       <Drawer.Screen
-        name="Configurações"
-        component={SettingsScreen}
-        initialParams={{ user }}
-        options={{
-          drawerIcon: ({ color, size }) => <MaterialIcons name="settings" size={size} color={color} />,
-        }}
-      />
-      <Drawer.Screen
         name="Base Educacional"
         component={EducationalGuideScreen}
         options={{
@@ -215,6 +207,14 @@ function DrawerNavigator({ route }) {
         initialParams={{ user }}
         options={{
           drawerIcon: ({ color, size }) => <MaterialIcons name="help-outline" size={size} color={color} />,
+        }}
+      />
+      <Drawer.Screen
+        name="Configurações"
+        component={SettingsScreen}
+        initialParams={{ user }}
+        options={{
+          drawerIcon: ({ color, size }) => <MaterialIcons name="settings" size={size} color={color} />,
         }}
       />
     </Drawer.Navigator>
