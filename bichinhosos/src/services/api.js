@@ -1,4 +1,6 @@
 import axios from 'axios';
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import {
   clearTokens,
   getAccessToken,
@@ -6,7 +8,32 @@ import {
   saveTokens,
 } from './tokenStorage';
 
-const BASE_URL = 'http://192.168.0.118:3000';
+function getBaseUrl() {
+  const configuredUrl = process.env.EXPO_PUBLIC_API_URL;
+  if (configuredUrl) {
+    return configuredUrl.replace(/\/+$/, '');
+  }
+
+  const hostUri =
+    Platform.OS === 'web'
+      ? typeof window !== 'undefined'
+        ? window.location.hostname
+        : null
+      : Constants.expoConfig?.hostUri;
+  const host = hostUri
+    ? new URL(hostUri.includes('://') ? hostUri : `http://${hostUri}`).hostname
+    : null;
+
+  if (!host) {
+    throw new Error(
+      'Defina EXPO_PUBLIC_API_URL para configurar o endereço da API.'
+    );
+  }
+
+  return `http://${host}:3000`;
+}
+
+const BASE_URL = getBaseUrl();
 
 // Configuração base da API
 const api = axios.create({

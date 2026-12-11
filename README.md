@@ -53,6 +53,10 @@ A paleta compartilhada fica em `bichinhosos/src/theme/colors.js` e é usada pela
 
 Backend: Construído com Node.js e Express.js, fornecendo uma API RESTful para gerenciar dados de usuários, denúncias e interações.
 
+### Endereço da API
+
+No navegador, o app usa automaticamente o hostname da página; no Expo Go, usa o host informado pelo servidor Expo. Para builds ou ambientes em que esse host não esteja disponível, configure `EXPO_PUBLIC_API_URL`, por exemplo `EXPO_PUBLIC_API_URL=http://192.168.0.10:3000`.
+
 Banco de Dados: Utiliza PostgreSQL para persistência e gerenciamento dos dados da aplicação.
 
 Documentação da API: Especificação OpenAPI 3 disponível em `bichinhosos/src/server/openapi.json`. Com o backend ativo, a interface interativa Swagger UI fica em `/api-docs` e o JSON em `/api-docs.json`.
